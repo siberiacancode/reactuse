@@ -135,3 +135,32 @@ it('Should cleanup up on unmount', () => {
   expect(removeEventListenerSpy).toHaveBeenCalledWith('offline', expect.any(Function));
   expect(mockRemoveEventListener).toHaveBeenCalledWith('change', expect.any(Function));
 });
+
+it('Should handle connection object without event listener methods', () => {
+  Object.defineProperty(navigator, 'connection', {
+    value: {
+      downlink: 10,
+      downlinkMax: 100,
+      effectiveType: '4g',
+      rtt: 50,
+      saveData: false,
+      type: 'wifi'
+    },
+    writable: true,
+    configurable: true
+  });
+
+  const { result, unmount } = renderHook(useNetwork);
+
+  expect(result.current).toEqual({
+    online: true,
+    downlink: 10,
+    downlinkMax: 100,
+    effectiveType: '4g',
+    rtt: 50,
+    saveData: false,
+    type: 'wifi'
+  });
+
+  expect(() => unmount()).not.toThrow();
+});
