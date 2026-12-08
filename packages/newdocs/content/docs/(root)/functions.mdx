@@ -103,7 +103,7 @@ A quick list of available functions.
 - [useMeasure](/functions/hooks/useMeasure): Hook to measure the size and position of an element
 - [useMediaControls](/functions/hooks/useMediaControls): Hook that provides controls for HTML media elements (audio/video)
 - [useMediaQuery](/functions/hooks/useMediaQuery): Hook that manages a media query
-- [useMediaRecorder](/functions/hooks/useMediaRecorder): a caller-owned MediaStream using the browser MediaRecorder API.
+- [useMediaRecorder](/functions/hooks/useMediaRecorder): Hook that records a media stream using the MediaRecorder api
 - [useMediaStream](/functions/hooks/useMediaStream): Hook that provides reactive access to a `mediaDevices.getUserMedia` stream
 - [useMemory](/functions/hooks/useMemory): Hook that gives you current memory usage
 - [useMergedRef](/functions/hooks/useMergedRef): Hook that merges multiple refs into a single ref

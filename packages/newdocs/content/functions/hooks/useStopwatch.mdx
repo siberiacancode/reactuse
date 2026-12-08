@@ -6,7 +6,7 @@ usage: high
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1776172602000
+lastModifiedTime: 1796750300000
 ---
 
 import metadata from './useStopwatch.meta.json';
@@ -47,6 +47,8 @@ import metadata from './useStopwatch.meta.json';
 ## Usage
 
 ```tsx
+const { seconds, minutes, start, pause, reset } = useStopwatch(0, (count) => console.log(count));
+// or
 const { seconds, minutes, start, pause, reset } = useStopwatch(1000, { immediately: false });
 // or
 const { seconds, minutes, start, pause, reset } = useStopwatch({ initialTime: 1000, immediately: false });

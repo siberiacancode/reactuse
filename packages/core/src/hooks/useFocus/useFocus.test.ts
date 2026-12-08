@@ -22,7 +22,7 @@ const targets = [
 
 const element = document.getElementById('target') as HTMLDivElement;
 beforeEach(() => {
-  element.matches = vi.fn().mockReturnValue(true);
+  element.matches = vi.fn().mockReturnValue(true) as unknown as typeof element.matches;
 });
 targets.forEach((target) => {
   describe(`${target}`, () => {

@@ -6,7 +6,7 @@ usage: medium
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1783064047000
+lastModifiedTime: 1796750300000
 ---
 
 # useMediaStream
@@ -250,6 +250,8 @@ export interface UseMediaStreamOptions {
 export interface UseMediaStreamReturn {
   /** Whether a stream is currently active */
   active: boolean;
+  /** The last request error */
+  error: Error | null;
   /** Whether a stream is currently being requested */
   loading: boolean;
   /** The current media stream, if any */
@@ -319,6 +321,7 @@ export const useMediaStream = ((...params: any[]) => {
 
   const [active, setActive] = useState(options.immediately ?? false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
 
   const internalRef = useRefState<HTMLVideoElement>();
   const optionsRef = useRef(options);
@@ -339,8 +342,7 @@ export const useMediaStream = ((...params: any[]) => {
   };
 
   const cleanup = () => {
-    if (!elementRef.current) return;
-    elementRef.current.srcObject = null;
+    if (elementRef.current) elementRef.current.srcObject = null;
     if (!streamRef.current) return;
     streamRef.current.getTracks().forEach((track) => {
       track.onended = null;
@@ -365,6 +367,7 @@ export const useMediaStream = ((...params: any[]) => {
 
     try {
       setLoading(true);
+      setError(null);
 
       const mediaStream = await navigator.mediaDevices.getUserMedia(constraintsRef.current);
 
@@ -378,9 +381,10 @@ export const useMediaStream = ((...params: any[]) => {
       optionsRef.current.onStart?.(mediaStream);
 
       return mediaStream;
-    } catch (requestError) {
+    } catch (error) {
       setActive(false);
-      optionsRef.current.onError?.(requestError as Error);
+      setError(error as Error);
+      optionsRef.current.onError?.(error as Error);
       return;
     } finally {
       setLoading(false);
@@ -446,9 +450,12 @@ export const useMediaStream = ((...params: any[]) => {
     };
   }, [target && isTarget.getRawElement(target), internalRef.state]);
 
+  useEffect(() => cleanup, []);
+
   const value = {
     stream: streamRef.current,
     active,
+    error,
     supported,
     loading,
     start,
@@ -495,6 +502,8 @@ export interface UseMediaStreamOptions {
 export interface UseMediaStreamReturn {
   /** Whether a stream is currently active */
   active: boolean;
+  /** The last request error */
+  error: Error | null;
   /** Whether a stream is currently being requested */
   loading: boolean;
   /** The current media stream, if any */
@@ -526,14 +535,14 @@ export interface UseMediaStream {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| target | `HookTarget` | - | The target video element the stream will be attached to |
-| options.immediately | `boolean` | false | Whether the stream should be requested immediately |
-| options.constraints | `MediaStreamConstraints` | - | Default constraints passed to `getUserMedia` |
-| options.onStart | `(stream: MediaStream) => void` | - | Callback fired when the stream starts |
-| options.onStop | `(stream?: MediaStream) => void` | - | Callback fired when the stream stops |
-| options.onError | `(error: Error) => void` | - | Callback fired when the request fails |
+| Name                | Type                             | Default | Note                                                    |
+| ------------------- | -------------------------------- | ------- | ------------------------------------------------------- |
+| target              | `HookTarget`                     | -       | The target video element the stream will be attached to |
+| options.immediately | `boolean`                        | false   | Whether the stream should be requested immediately      |
+| options.constraints | `MediaStreamConstraints`         | -       | Default constraints passed to `getUserMedia`            |
+| options.onStart     | `(stream: MediaStream) => void`  | -       | Callback fired when the stream starts                   |
+| options.onStop      | `(stream?: MediaStream) => void` | -       | Callback fired when the stream stops                    |
+| options.onError     | `(error: Error) => void`         | -       | Callback fired when the request fails                   |
 
 #### Returns
 
@@ -543,13 +552,13 @@ export interface UseMediaStream {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| options.immediately | `boolean` | false | Whether the stream should be requested immediately |
-| options.constraints | `MediaStreamConstraints` | - | Default constraints passed to `getUserMedia` |
-| options.onStart | `(stream: MediaStream) => void` | - | Callback fired when the stream starts |
-| options.onStop | `(stream?: MediaStream) => void` | - | Callback fired when the stream stops |
-| options.onError | `(error: Error) => void` | - | Callback fired when the request fails |
+| Name                | Type                             | Default | Note                                               |
+| ------------------- | -------------------------------- | ------- | -------------------------------------------------- |
+| options.immediately | `boolean`                        | false   | Whether the stream should be requested immediately |
+| options.constraints | `MediaStreamConstraints`         | -       | Default constraints passed to `getUserMedia`       |
+| options.onStart     | `(stream: MediaStream) => void`  | -       | Callback fired when the stream starts              |
+| options.onStop      | `(stream?: MediaStream) => void` | -       | Callback fired when the stream stops               |
+| options.onError     | `(error: Error) => void`         | -       | Callback fired when the request fails              |
 
 #### Returns
 

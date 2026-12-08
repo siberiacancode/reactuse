@@ -1,12 +1,12 @@
 ---
 title: useMediaRecorder
-description: a caller-owned MediaStream using the browser MediaRecorder API.
+description: Hook that records a media stream using the MediaRecorder api
 category: browser
 usage: low
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1796460998354
+lastModifiedTime: 1796750300000
 ---
 
 import metadata from './useMediaRecorder.meta.json';
@@ -47,14 +47,16 @@ import metadata from './useMediaRecorder.meta.json';
 ## Usage
 
 ```tsx
-const recorder = useMediaRecorder({ onStop: (blob) => console.log(blob) });
-const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-recorder.start(stream);
+const { state, value, error, start, stop, pause, resume, cancel, reset } = useMediaRecorder();
 ```
 
 ## Type Declarations
 
 <FunctionCode code={metadata.typeDeclarations} language="tsx" />
+
+## API
+
+<FunctionApi apiParameters={metadata.apiParameters} />
 
 ## Contributors
 

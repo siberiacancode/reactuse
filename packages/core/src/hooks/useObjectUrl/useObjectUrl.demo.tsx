@@ -16,7 +16,7 @@ const CELL = 16;
 const WIDTH = COLS * CELL;
 const HEIGHT = ROWS * CELL;
 
-const random = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
+const random = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
 
 const Demo = () => {
   const objectUrl = useObjectUrl();

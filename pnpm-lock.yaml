@@ -148,8 +148,8 @@ importers:
         specifier: ^1.14.3
         version: 1.14.3
       '@siberiacancode/reactuse':
-        specifier: ^1.0.22
-        version: 1.0.22(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^1.0.23
+        version: 1.0.23(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/mdx':
         specifier: ^2.0.14
         version: 2.0.14
@@ -3422,8 +3422,8 @@ packages:
     peerDependencies:
       oxfmt: ^0.81.0
 
-  '@siberiacancode/reactuse@1.0.22':
-    resolution: {integrity: sha512-CHgdeDWBzenCLwjjB9sm5XfzVotW5sP2I+LmXijOjJfxS9MXmwYTD93Chx7/sDPrh+ErpzjR3KOBYgK/IpDAeA==}
+  '@siberiacancode/reactuse@1.0.23':
+    resolution: {integrity: sha512-x9WFuxYJWLGa1p1fTNf0LqNkye67Ae/0kWAcioOPNg1NlktRTsPPx0VZM0PWhHdJz7GgHU9ge+S68jtSkC/hHg==}
     engines: {node: '>=14'}
     peerDependencies:
       '@types/react': ^18 || ^19
@@ -11299,7 +11299,7 @@ snapshots:
     dependencies:
       oxfmt: 0.81.0(vite-plus@1.9.0(@types/node@26.6.6)(@vitest/coverage-v8@5.1.2(@vitest/browser@5.1.2(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.6)(@volar/typescript@2.4.28)(esbuild@0.28.2)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(tsx@4.23.15)(typescript@6.0.3)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.1))(vitest@5.1.2))(vitest@5.1.2))(@vitest/ui@5.1.2(vitest@5.1.2))(@volar/typescript@2.4.28)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.0.1(@noble/hashes@1.8.0))(tsx@4.23.15)(typescript@6.0.3)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.1))
 
-  '@siberiacancode/reactuse@1.0.22(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@siberiacancode/reactuse@1.0.23(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)

@@ -6,7 +6,7 @@ usage: low
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1795197844000
+lastModifiedTime: 1796750300000
 ---
 
 # useFullscreen
@@ -215,12 +215,12 @@ export const useFullscreen = ((...params: any[]) => {
   };
 
   const exit = async () => {
-    if (!document.fullscreenElement) return;
+    if (!elementRef.current || document.fullscreenElement !== elementRef.current) return;
     await document.exitFullscreen();
   };
 
   const toggle = async () => {
-    if (document.fullscreenElement) return exit();
+    if (elementRef.current && document.fullscreenElement === elementRef.current) return exit();
     await enter();
   };
 

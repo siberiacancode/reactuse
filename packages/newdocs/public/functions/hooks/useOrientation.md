@@ -6,7 +6,7 @@ usage: low
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1781981977000
+lastModifiedTime: 1796750300000
 ---
 
 # useOrientation
@@ -122,12 +122,6 @@ Copy and paste the following code into your project.
 ```tsx
 import { useEffect, useRef, useState } from 'react';
 
-declare global {
-  interface ScreenOrientation {
-    lock: (orientation: OrientationLockType) => Promise<void>;
-  }
-}
-
 /* The use device orientation value type */
 export interface UseOrientationValue {
   /** The current angle */
@@ -237,10 +231,6 @@ const { supported, value, lock, unlock } = useOrientation();
 ## Type Declarations
 
 ```tsx
-interface ScreenOrientation {
-    lock: (orientation: OrientationLockType) => Promise<void>;
-  }
-
 export interface UseOrientationValue {
   /** The current angle */
   angle: number;
@@ -274,9 +264,9 @@ export interface useOrientationReturn {
 
 ### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| callback | `(value: UseOrientationValue) => void` | - | The callback invoked when the orientation changes |
+| Name     | Type                                   | Default | Note                                              |
+| -------- | -------------------------------------- | ------- | ------------------------------------------------- |
+| callback | `(value: UseOrientationValue) => void` | -       | The callback invoked when the orientation changes |
 
 ### Returns
 
