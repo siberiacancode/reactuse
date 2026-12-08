@@ -1,15 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const getStopwatchTime = (time: number) => {
-  if (!time)
-    return {
-      days: 0,
-      hours: 0,
-      minutes: 0,
-      seconds: 0,
-      count: 0
-    };
-
   const days = Math.floor(time / 86400);
   const hours = Math.floor((time % 86400) / 3600);
   const minutes = Math.floor((time % 3600) / 60);
@@ -46,12 +37,18 @@ export interface UseStopwatchReturn {
 export interface UseStopwatchOptions {
   /** The immediately state of the timer */
   immediately?: boolean;
+  /** The callback fired on each tick of the stopwatch */
+  onTick?: (count: number) => void;
 }
 
 interface UseStopwatch {
+  (initialTime: number, callback: (count: number) => void): UseStopwatchReturn;
+
   (initialTime?: number, options?: UseStopwatchOptions): UseStopwatchReturn;
+
   (options?: UseStopwatchOptions & { initialTime?: number }): UseStopwatchReturn;
 }
+
 /**
  * @name useStopwatch
  * @description - Hook that creates a stopwatch functionality
@@ -59,8 +56,17 @@ interface UseStopwatch {
  * @usage high
  *
  * @overload
+ * @param {number} initialTime The initial time of the timer
+ * @param {(count: number) => void} callback The callback fired on each tick of the stopwatch
+ * @returns {UseStopwatchReturn} An object containing the current time and functions to interact with the timer
+ *
+ * @example
+ * const { seconds, minutes, start, pause, reset } = useStopwatch(0, (count) => console.log(count));
+ *
+ * @overload
  * @param {number} [initialTime=0] The initial time of the timer
  * @param {boolean} [options.immediately=false] Start the stopwatch immediately
+ * @param {(count: number) => void} [options.onTick] The callback fired on each tick of the stopwatch
  * @returns {UseStopwatchReturn} An object containing the current time and functions to interact with the timer
  *
  * @example
@@ -69,6 +75,7 @@ interface UseStopwatch {
  * @overload
  * @param {number} [options.initialTime=0] The initial time of the timer
  * @param {boolean} [options.immediately=false] Start the stopwatch immediately
+ * @param {(count: number) => void} [options.onTick] The callback fired on each tick of the stopwatch
  * @returns {UseStopwatchReturn} An object containing the current time and functions to interact with the timer
  *
  * @example
@@ -78,17 +85,24 @@ export const useStopwatch = ((...params: any[]) => {
   const initialTime =
     (typeof params[0] === 'number'
       ? (params[0] as number | undefined)
-      : (params[0] as UseStopwatchOptions & { initialTime?: number })?.initialTime) ?? 0;
+      : (params[0] as (UseStopwatchOptions & { initialTime?: number }) | undefined)?.initialTime) ??
+    0;
 
-  const options =
+  const options = (
     typeof params[0] === 'number'
-      ? (params[1] as UseStopwatchOptions | undefined)
-      : (params[0] as (UseStopwatchOptions & { initialTime?: number }) | undefined);
+      ? typeof params[1] === 'function'
+        ? { onTick: params[1] }
+        : params[1]
+      : params[0]
+  ) as UseStopwatchOptions | undefined;
 
   const immediately = options?.immediately ?? false;
 
   const [count, setCount] = useState(initialTime);
   const [paused, setPaused] = useState(!immediately);
+
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
 
   useEffect(() => {
     setCount(initialTime);
@@ -96,9 +110,13 @@ export const useStopwatch = ((...params: any[]) => {
 
   useEffect(() => {
     if (paused) return;
-    const onInterval = () => {
-      setCount((currentCount) => currentCount + 1);
-    };
+
+    const onInterval = () =>
+      setCount((currentCount) => {
+        const nextCount = currentCount + 1;
+        optionsRef.current?.onTick?.(nextCount);
+        return nextCount;
+      });
 
     const interval = setInterval(onInterval, 1000);
     return () => clearInterval(interval);

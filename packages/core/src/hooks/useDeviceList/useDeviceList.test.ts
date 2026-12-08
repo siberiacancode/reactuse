@@ -82,7 +82,7 @@ it('Should use device list on server side', () => {
   expect(result.current.update).toBeTypeOf('function');
 });
 
-it('Should use device list for unsupported', () => {
+it('Should use device list for unsupported', async () => {
   Object.assign(navigator, {
     mediaDevices: undefined
   });
@@ -96,6 +96,12 @@ it('Should use device list for unsupported', () => {
   expect(result.current.supported).toBeFalsy();
   expect(result.current.trigger).toBeTypeOf('function');
   expect(result.current.update).toBeTypeOf('function');
+
+  await act(result.current.update);
+  await act(result.current.trigger);
+
+  expect(mockEnumerateDevices).not.toHaveBeenCalled();
+  expect(mockGetUserMedia).not.toHaveBeenCalled();
 });
 
 it('Should load devices immediately', async () => {
@@ -154,6 +160,58 @@ it('Should trigger device permissions and update devices by action', async () =>
   expect(mockEnumerateDevices).toHaveBeenCalledTimes(2);
   expect(result.current.devices).toEqual(devices);
   expect(mockStop).toHaveBeenCalledTimes(1);
+});
+
+it('Should accept constraints', async () => {
+  const { result } = renderHook(() =>
+    useDeviceList({
+      constraints: { audio: false, video: false },
+      immediately: false
+    })
+  );
+
+  await act(result.current.trigger);
+
+  expect(mockGetUserMedia).not.toHaveBeenCalled();
+  expect(result.current.devices).toEqual(devices);
+});
+
+[
+  { device: devices[2], expected: { audio: false, video: true } },
+  { device: devices[0], expected: { audio: true, video: false } },
+  { device: devices[1], expected: { audio: true, video: false } }
+].forEach(({ device, expected }) => {
+  it(`Should request permissions for ${device.kind}`, async () => {
+    mockEnumerateDevices.mockResolvedValue([device]);
+
+    const { result } = renderHook(() => useDeviceList({ immediately: false }));
+
+    await act(result.current.trigger);
+
+    expect(mockGetUserMedia).toHaveBeenCalledWith(expected);
+  });
+});
+
+it('Should skip permission request without media devices', async () => {
+  mockEnumerateDevices.mockResolvedValue([]);
+
+  const { result } = renderHook(() => useDeviceList({ immediately: false }));
+
+  await act(result.current.trigger);
+
+  expect(mockGetUserMedia).not.toHaveBeenCalled();
+  expect(result.current.devices).toEqual([]);
+});
+
+it('Should update devices when permission request fails', async () => {
+  mockGetUserMedia.mockRejectedValueOnce(new Error('permission denied'));
+
+  const { result } = renderHook(() => useDeviceList({ immediately: false }));
+
+  await act(result.current.trigger);
+
+  expect(mockEnumerateDevices).toHaveBeenCalledTimes(2);
+  expect(result.current.devices).toEqual(devices);
 });
 
 it('Should update devices on device change event', async () => {

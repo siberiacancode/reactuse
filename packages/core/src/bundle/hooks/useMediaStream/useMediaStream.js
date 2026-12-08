@@ -44,6 +44,7 @@ export const useMediaStream = (...params) => {
   const immediately = options?.immediately ?? false;
   const [active, setActive] = useState(options.immediately ?? false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const internalRef = useRefState();
   const optionsRef = useRef(options);
   optionsRef.current = options;
@@ -60,8 +61,7 @@ export const useMediaStream = (...params) => {
     elementRef.current.srcObject = mediaStream;
   };
   const cleanup = () => {
-    if (!elementRef.current) return;
-    elementRef.current.srcObject = null;
+    if (elementRef.current) elementRef.current.srcObject = null;
     if (!streamRef.current) return;
     streamRef.current.getTracks().forEach((track) => {
       track.onended = null;
@@ -82,6 +82,7 @@ export const useMediaStream = (...params) => {
     }
     try {
       setLoading(true);
+      setError(null);
       const mediaStream = await navigator.mediaDevices.getUserMedia(constraintsRef.current);
       mediaStream.getTracks().forEach((track) => {
         track.onended = () => stop();
@@ -91,9 +92,10 @@ export const useMediaStream = (...params) => {
       attach(mediaStream);
       optionsRef.current.onStart?.(mediaStream);
       return mediaStream;
-    } catch (requestError) {
+    } catch (error) {
       setActive(false);
-      optionsRef.current.onError?.(requestError);
+      setError(error);
+      optionsRef.current.onError?.(error);
       return;
     } finally {
       setLoading(false);
@@ -141,9 +143,11 @@ export const useMediaStream = (...params) => {
       cleanup();
     };
   }, [target && isTarget.getRawElement(target), internalRef.state]);
+  useEffect(() => cleanup, []);
   const value = {
     stream: streamRef.current,
     active,
+    error,
     supported,
     loading,
     start,

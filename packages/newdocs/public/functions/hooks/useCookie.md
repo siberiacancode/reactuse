@@ -6,7 +6,7 @@ usage: medium
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1779722441000
+lastModifiedTime: 1795197844000
 ---
 
 # useCookie
@@ -105,9 +105,9 @@ export const removeCookie = (key: string, options: RemoveCookieParams = {}) => {
   document.cookie = `${encodeURIComponent(key)}=; expires=Thu, 01 Jan 1970 00:00:00 GMT${
     options.path ? `; path=${options.path}` : ''
   }${options.domain ? `; domain=${options.domain}` : ''}${
-    options.maxAge ? `; max-age=0` : ''
-  }${options.expires ? `; expires=Thu, 01 Jan 1970 00:00:00 GMT` : ''}${
-    options.secure ? `; secure` : ''
+    options.maxAge ? '; max-age=0' : ''
+  }${options.expires ? '; expires=Thu, 01 Jan 1970 00:00:00 GMT' : ''}${
+    options.secure ? '; secure' : ''
   }${options.sameSite ? `; samesite=${options.sameSite}` : ''}`;
 };
 
@@ -128,8 +128,8 @@ export const setCookie = (key: string, value: string, options: SetCookieParams =
   if (options.domain) cookie.push(`domain=${options.domain}`);
   if (typeof options.maxAge === 'number') cookie.push(`max-age=${options.maxAge}`);
   if (options.expires) cookie.push(`expires=${options.expires.toUTCString()}`);
-  if (options.secure) cookie.push(`secure`);
-  if (options.httpOnly) cookie.push(`httpOnly`);
+  if (options.secure) cookie.push('secure');
+  if (options.httpOnly) cookie.push('httpOnly');
   if (options.sameSite) cookie.push(`samesite=${options.sameSite}`);
 
   document.cookie = cookie.join('; ');
@@ -378,10 +378,10 @@ export interface UseCookie {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| key | `string` | - | The key of the cookie |
-| initialValue | `UseCookieInitialValue<Value>` | - | The initial value of the cookie |
+| Name         | Type                           | Default | Note                            |
+| ------------ | ------------------------------ | ------- | ------------------------------- |
+| key          | `string`                       | -       | The key of the cookie           |
+| initialValue | `UseCookieInitialValue<Value>` | -       | The initial value of the cookie |
 
 #### Returns
 
@@ -391,13 +391,13 @@ export interface UseCookie {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| key | `string` | - | The key of the cookie |
-| options | `UseCookieOptions<Value>` | - | The options object |
-| options.initialValue | `UseCookieInitialValue<Value>` | - | The initial value of the cookie |
-| options.deserializer | `(value: string) => Value` | - | The deserializer function to be invoked |
-| options.serializer | `(value: Value) => string` | - | The serializer function to be invoked |
+| Name                 | Type                           | Default | Note                                    |
+| -------------------- | ------------------------------ | ------- | --------------------------------------- |
+| key                  | `string`                       | -       | The key of the cookie                   |
+| options              | `UseCookieOptions<Value>`      | -       | The options object                      |
+| options.initialValue | `UseCookieInitialValue<Value>` | -       | The initial value of the cookie         |
+| options.deserializer | `(value: string) => Value`     | -       | The deserializer function to be invoked |
+| options.serializer   | `(value: Value) => string`     | -       | The serializer function to be invoked   |
 
 #### Returns
 

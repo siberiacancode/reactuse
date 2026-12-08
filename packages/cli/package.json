@@ -29,13 +29,13 @@
   ],
   "scripts": {
     "prepublishOnly": "pnpm build",
-    "dev": "tsdown --watch",
-    "build": "tsdown",
+    "dev": "vp pack --watch",
+    "build": "vp pack",
     "build:registry": "tsx --tsconfig ./tsconfig.json src/registry/index.ts",
     "lint": "eslint . --fix",
     "lint-inspector": "npx @eslint/config-inspector@latest",
-    "format": "oxfmt",
-    "type": "tsc --noEmit",
+    "format": "vp fmt",
+    "type": "vp check",
     "pretty": "pnpm type && pnpm lint && pnpm format"
   },
   "dependencies": {
@@ -54,7 +54,6 @@
     "@types/prompts": "^2.4.9",
     "@types/yargs": "^17.0.35",
     "cross-env": "^10.1.0",
-    "tsdown": "0.21.0",
     "tsx": "^4.23.15"
   }
 }

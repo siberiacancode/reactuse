@@ -1,32 +1,39 @@
 assert_lefthook_installed: true
+glob_matcher: doublestar
 
 pre-commit:
-  parallel: true
+  parallel: false
   jobs:
-    - name: lint-core
-      glob: 'packages/core/**/*.{js,ts,tsx}'
-      run: pnpm exec eslint --fix {staged_files} && pnpm exec oxfmt {staged_files}
+    - name: lint
+      group:
+        parallel: true
+        jobs:
+          - name: lint-core
+            glob: 'packages/core/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
+            run: pnpm exec eslint --fix {staged_files}
+            stage_fixed: true
+
+          - name: lint-cli
+            glob: 'packages/cli/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
+            run: pnpm exec eslint --fix {staged_files}
+            stage_fixed: true
+
+          - name: lint-newdocs
+            glob: 'packages/newdocs/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
+            run: pnpm exec eslint --fix {staged_files}
+            stage_fixed: true
+
+    - name: format
+      glob: '**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,md,yml,yaml,css,scss,html}'
+      run: pnpm exec vp fmt {staged_files}
       stage_fixed: true
 
-    - name: lint-cli
-      glob: 'packages/cli/**/*.{js,ts}'
-      run: pnpm --dir packages/cli run type && pnpm exec eslint --fix {staged_files} && pnpm exec oxfmt {staged_files}
-      stage_fixed: true
-
-    # - name: lint-newdocs
-    #   glob: 'packages/newdocs/**/*.{js,jsx,ts,tsx}'
-    #   run: pnpm --dir packages/newdocs run type && pnpm exec eslint --fix {staged_files} && pnpm exec oxfmt {staged_files}
-    #   stage_fixed: true
-
-    - name: core-checks
+    - name: core-build
       run: |
-        if git diff --quiet HEAD -- packages/core; then
+        if git diff --cached --quiet -- packages/core; then
           echo "No changes in packages/core. Skipping build."
           exit 0
         fi
-
-        echo "Running tests for packages/core..."
-        pnpm --dir packages/core exec vitest run
 
         echo "Running build:js..."
         pnpm core:build:js
@@ -39,3 +46,14 @@ commit-msg:
   jobs:
     - name: branch-prefix
       run: bash node_modules/@siberiacancode/lefthook/dist/hooks/commit-msg.sh {1}
+
+pre-push:
+  jobs:
+    - name: type
+      run: pnpm type
+
+    - name: unit-test
+      run: pnpm unit-test --run
+
+    - name: build
+      run: pnpm build

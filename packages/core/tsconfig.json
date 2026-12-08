@@ -8,7 +8,7 @@
     "moduleResolution": "bundler",
     "paths": {
       "@/utils/lib": ["../newdocs/src/lib"],
-      "@siberiacancode/docs/*": ["../docs/*"],
+      "@siberiacancode/reactuse": ["./src/index.ts"],
       "@/*": ["./src/*"],
       "@/tests": ["./tests"]
     },

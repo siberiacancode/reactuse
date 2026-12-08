@@ -24,23 +24,25 @@
     "access": "public"
   },
   "scripts": {
+    "build": "pnpm --dir packages/core build && pnpm --dir packages/cli build && pnpm --dir packages/newdocs build",
     "cli:build": "pnpm --dir packages/cli build && pnpm --dir packages/cli generate-registry",
     "cli:build:registry": "pnpm --dir packages/cli build:registry",
     "docs:build": "pnpm --dir packages/newdocs build",
     "core:build:js": "pnpm --dir packages/core build:js",
     "lint": "pnpm --recursive lint",
-    "format": "oxfmt",
-    "unit-test": "pnpm --recursive run unit-test",
+    "type": "pnpm --dir packages/core type && pnpm --dir packages/cli type",
+    "format": "vp fmt",
+    "unit-test": "pnpm --dir packages/core unit-test",
     "prepare": "lefthook install"
   },
   "devDependencies": {
-    "@siberiacancode/eslint": "2.19.1",
-    "@siberiacancode/lefthook": "1.0.2",
-    "@siberiacancode/oxfmt": "^1.0.0",
+    "@siberiacancode/eslint": "2.20.0",
+    "@siberiacancode/lefthook": "1.2.0",
+    "@siberiacancode/oxfmt": "1.1.0",
     "@siberiacancode/tsconfig": "1.2.0",
     "@types/node": "^26.6.6",
     "lucide-react": "1.70.0",
-    "oxfmt": "^0.78.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vite-plus": "1.9.0"
   }
 }

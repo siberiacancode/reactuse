@@ -7,7 +7,7 @@ export interface UseImageOptions {
   /** The class of the image */
   class?: string;
   /** The crossorigin of the image */
-  crossorigin?: string;
+  crossorigin?: HTMLImageElement['crossOrigin'];
   /** The loading of the image */
   loading?: HTMLImageElement['loading'];
   /** The referrer policy of the image */

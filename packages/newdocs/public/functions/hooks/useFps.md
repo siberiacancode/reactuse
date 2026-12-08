@@ -6,7 +6,7 @@ usage: low
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1779803241000
+lastModifiedTime: 1795197844000
 ---
 
 # useFps
@@ -111,7 +111,7 @@ npx useverse@latest add useFps
 Copy and paste the following code into your project.
 
 ```tsx
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type UseFpsCallback = (fps: number) => void;
 
@@ -130,6 +130,8 @@ type UseFpsCallback = (fps: number) => void;
  */
 export const useFps = (callback?: UseFpsCallback) => {
   const [fps, setFps] = useState(0);
+  const internalCallbackRef = useRef(callback);
+  internalCallbackRef.current = callback;
 
   useEffect(() => {
     let frameCount = 0;
@@ -144,7 +146,7 @@ export const useFps = (callback?: UseFpsCallback) => {
       if (elapsedTime >= 1000) {
         const calculatedFps = Math.round((frameCount * 1000) / elapsedTime);
         setFps(calculatedFps);
-        callback?.(calculatedFps);
+        internalCallbackRef.current?.(calculatedFps);
         frameCount = 0;
         startTime = currentTime;
       }

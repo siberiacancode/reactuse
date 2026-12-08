@@ -90,6 +90,43 @@ it('Should return reactive value on watch', () => {
   });
 });
 
+it('Should return latest snapshot from watch', () => {
+  const { result } = renderHook(useDeviceMotion);
+
+  act(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', DEVICE_MOTION_EVENT_INIT)));
+
+  expect(result.current.snapshot.interval).toBe(0);
+  expect(result.current.watch()).toEqual({
+    interval: DEVICE_MOTION_EVENT_INIT.interval,
+    rotationRate: DEVICE_MOTION_EVENT_INIT.rotationRate,
+    acceleration: DEVICE_MOTION_EVENT_INIT.acceleration,
+    accelerationIncludingGravity: DEVICE_MOTION_EVENT_INIT.accelerationIncludingGravity
+  });
+});
+
+it('Should preserve previous values when motion data is missing', () => {
+  const { result } = renderHook(useDeviceMotion);
+
+  act(() => result.current.watch());
+  act(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', DEVICE_MOTION_EVENT_INIT)));
+  act(() =>
+    window.dispatchEvent(
+      new DeviceMotionEvent('devicemotion', {
+        interval: 32,
+        rotationRate: { alpha: 10 },
+        accelerationIncludingGravity: { z: 90 }
+      })
+    )
+  );
+
+  expect(result.current.snapshot).toEqual({
+    interval: 32,
+    rotationRate: { alpha: 10, beta: 2, gamma: 3 },
+    acceleration: { x: 4, y: 5, z: 6 },
+    accelerationIncludingGravity: { x: 7, y: 8, z: 90 }
+  });
+});
+
 it('Should call callback when motion detected', () => {
   const onChange = vi.fn();
   renderHook(() => useDeviceMotion({ onChange }));
@@ -98,20 +135,6 @@ it('Should call callback when motion detected', () => {
   act(() => window.dispatchEvent(event));
 
   expect(onChange).toHaveBeenCalledWith(event);
-});
-
-it('Should be listen enabled param', () => {
-  const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
-
-  const { rerender } = renderHook(({ enabled }) => useDeviceMotion({ enabled }), {
-    initialProps: { enabled: false }
-  });
-
-  expect(addEventListenerSpy).not.toHaveBeenCalledWith('devicemotion', expect.any(Function));
-
-  rerender({ enabled: true });
-
-  expect(addEventListenerSpy).toHaveBeenCalledWith('devicemotion', expect.any(Function));
 });
 
 it('Should handle events without throttling', () => {
@@ -125,24 +148,24 @@ it('Should handle events without throttling', () => {
 });
 
 it('Should handle enabled changes', () => {
-  const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
-  const removeEventListenerSpy = vi.spyOn(window, 'removeEventListener');
+  const onChange = vi.fn();
 
-  const { rerender } = renderHook((enabled) => useDeviceMotion({ enabled }), {
-    initialProps: true
+  const { rerender } = renderHook(({ enabled }) => useDeviceMotion({ enabled, onChange }), {
+    initialProps: { enabled: false }
   });
 
-  expect(addEventListenerSpy).toHaveBeenCalledOnce();
+  act(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', DEVICE_MOTION_EVENT_INIT)));
+  expect(onChange).not.toHaveBeenCalled();
 
-  rerender(false);
+  rerender({ enabled: true });
 
-  expect(addEventListenerSpy).toHaveBeenCalledOnce();
-  expect(removeEventListenerSpy).toHaveBeenCalledOnce();
+  act(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', DEVICE_MOTION_EVENT_INIT)));
+  expect(onChange).toHaveBeenCalledOnce();
 
-  rerender(true);
+  rerender({ enabled: false });
 
-  expect(addEventListenerSpy).toBeCalledTimes(2);
-  expect(removeEventListenerSpy).toHaveBeenCalledOnce();
+  act(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', DEVICE_MOTION_EVENT_INIT)));
+  expect(onChange).toHaveBeenCalledOnce();
 });
 
 it('Should handle callback', () => {
@@ -152,6 +175,21 @@ it('Should handle callback', () => {
   act(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', DEVICE_MOTION_EVENT_INIT)));
 
   expect(callback).toHaveBeenCalledOnce();
+});
+
+it('Should use latest callback', () => {
+  const callback = vi.fn();
+  const nextCallback = vi.fn();
+  const { rerender } = renderHook((onChange) => useDeviceMotion({ onChange }), {
+    initialProps: callback
+  });
+
+  rerender(nextCallback);
+
+  act(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', DEVICE_MOTION_EVENT_INIT)));
+
+  expect(callback).not.toHaveBeenCalled();
+  expect(nextCallback).toHaveBeenCalledOnce();
 });
 
 it('Should cleanup on unmount', () => {

@@ -6,7 +6,7 @@ usage: high
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1768590847000
+lastModifiedTime: 1795197844000
 ---
 
 # useDebounceEffect
@@ -198,7 +198,6 @@ import { useEffect, useRef } from 'react';
  */
 export const useDebounceEffect = (effect: EffectCallback, delay: number, deps?: DependencyList) => {
   const mountedRef = useRef(true);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cleanupRef = useRef<ReturnType<EffectCallback>>(undefined);
   const effectRef = useRef(effect);
   const delayRef = useRef(delay);
@@ -212,19 +211,14 @@ export const useDebounceEffect = (effect: EffectCallback, delay: number, deps?: 
       return;
     }
 
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
-
-    timeoutRef.current = setTimeout(() => {
+    const timeoutId = setTimeout(() => {
       cleanupRef.current = effectRef.current();
     }, delayRef.current);
 
     return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
+      clearTimeout(timeoutId);
       if (typeof cleanupRef.current === 'function') cleanupRef.current();
+      cleanupRef.current = undefined;
     };
   }, deps);
 };
@@ -248,8 +242,8 @@ import type { DependencyList, EffectCallback } from 'react';
 
 ### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| effect | `EffectCallback` | - | The effect callback to run |
-| delay | `number` | - | The delay in milliseconds |
-| deps | `DependencyList` | - | The dependencies list for the effect |
+| Name   | Type             | Default | Note                                 |
+| ------ | ---------------- | ------- | ------------------------------------ |
+| effect | `EffectCallback` | -       | The effect callback to run           |
+| delay  | `number`         | -       | The delay in milliseconds            |
+| deps   | `DependencyList` | -       | The dependencies list for the effect |

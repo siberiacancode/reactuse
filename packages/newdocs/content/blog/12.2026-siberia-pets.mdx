@@ -1,0 +1,29 @@
+---
+title: 'Reactuse for plugins: meet Siberia Pets'
+description: See how Siberia Pets uses reactuse to share state across the surfaces of its Paseo plugin.
+date: 2026-12-05
+---
+
+A plugin can be a small app with a surprisingly busy lifecycle. It needs to keep settings in sync, react to its host, and clean up work when its UI disappears. [Siberia Pets](https://github.com/siberiacancode/siberia-pets) is a playful example: pixel pets walk around scenes in Paseo, VS Code, and Orca. The three plugins share a pet engine and catalog, while each host gets its own UI.
+
+In **Paseo Pets**, [reactuse](https://reactuse.org) helps run that UI. Its [`createStore`](https://reactuse.org/functions/helpers/createStore) helper keeps plugin state available across the sidebar and settings screen.
+
+## Shared state across plugin surfaces
+
+Paseo Pets can render in the sidebar header or footer and also has a settings screen. Its [pet, settings, and theme stores](https://github.com/siberiacancode/siberia-pets/tree/main/apps/paseo/src/stores) keep those surfaces connected. A store can be defined outside a component and read inside one with a selector:
+
+```tsx
+import { createStore } from '@siberiacancode/reactuse';
+import type { Settings } from '../shared/preferences';
+
+export const petsStore = createStore(() => ({ pets: [] as Settings['pets'] }));
+
+// Inside the sidebar component:
+const pets = petsStore.use((state) => state.pets);
+```
+
+When Paseo's settings document becomes ready, the plugin copies its values into the reactuse stores. Components subscribe to the values they need; updates to the host document remain the source of persisted settings. See the [surface synchronization code](https://github.com/siberiacancode/siberia-pets/blob/main/apps/paseo/src/client/use-surface.ts) and the [sidebar component](https://github.com/siberiacancode/siberia-pets/blob/main/apps/paseo/src/client/pets.tsx).
+
+## Try it in your own plugin
+
+The same store pattern works for any plugin that shares state across multiple surfaces. Explore the [Siberia Pets source](https://github.com/siberiacancode/siberia-pets) or install one of its [Paseo, VS Code, and Orca plugins](https://github.com/siberiacancode/siberia-pets#plugins) to see the result in action.

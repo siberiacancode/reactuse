@@ -1,13 +1,28 @@
+import { oxfmt } from '@siberiacancode/oxfmt';
+import { vitest } from '@siberiacancode/vitest';
 import react from '@vitejs/plugin-react';
 import { copyFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
+import { defineConfig } from 'vite-plus';
 
 import pkg from './package.json';
 
 export default defineConfig({
+  fmt: {
+    ...oxfmt,
+    ignorePatterns: ['**/dist', '**/node_modules', '**/cache', '**/pnpm-lock.yaml', '**/.next']
+  },
+  test: {
+    ...vitest,
+    setupFiles: './tests/setupTests.ts',
+    coverage: {
+      ...vitest.coverage,
+      include: ['src/**/*.{ts,tsx,mts,cts}'],
+      exclude: ['**/*.module.css', 'tests/**', '**/*.test.*', '**/*.demo.*', '**/*.d.ts']
+    }
+  },
   plugins: [
     react(),
     dts({
@@ -22,6 +37,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
+      '@/tests': path.resolve(import.meta.dirname, './tests'),
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },

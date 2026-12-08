@@ -6,7 +6,7 @@ usage: low
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1779823596000
+lastModifiedTime: 1795197844000
 ---
 
 # useFullscreen
@@ -154,11 +154,11 @@ export interface UseFullScreenReturn {
   /** The fullscreen state */
   value: boolean;
   /** The fullscreen enter method */
-  enter: () => void;
+  enter: () => Promise<void>;
   /** The fullscreen exit method */
-  exit: () => void;
+  exit: () => Promise<void>;
   /** The fullscreen toggle method */
-  toggle: () => void;
+  toggle: () => Promise<void>;
 }
 
 export interface UseFullScreen {
@@ -208,20 +208,20 @@ export const useFullscreen = ((...params: any[]) => {
   const optionsRef = useRef<UseFullScreenOptions | undefined>(options);
   optionsRef.current = options;
 
-  const enter = () => {
+  const enter = async () => {
     const element = elementRef.current;
     if (!element) return;
-    element.requestFullscreen();
+    await element.requestFullscreen();
   };
 
-  const exit = () => {
+  const exit = async () => {
     if (!document.fullscreenElement) return;
-    document.exitFullscreen();
+    await document.exitFullscreen();
   };
 
-  const toggle = () => {
-    if (value) return exit();
-    enter();
+  const toggle = async () => {
+    if (document.fullscreenElement) return exit();
+    await enter();
   };
 
   useEffect(() => {
@@ -230,7 +230,7 @@ export const useFullscreen = ((...params: any[]) => {
 
     elementRef.current = element;
 
-    const onChange = () => {
+    const onFullscreenChange = () => {
       const active = document.fullscreenElement === elementRef.current;
 
       setValue((currentValue) => {
@@ -240,9 +240,9 @@ export const useFullscreen = ((...params: any[]) => {
       });
     };
 
-    document.addEventListener('fullscreenchange', onChange);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
 
-    return () => document.removeEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, [target && isTarget.getRawElement(target), internalRef.state]);
 
   if (target) return { enter, exit, toggle, value };
@@ -280,11 +280,11 @@ export interface UseFullScreenReturn {
   /** The fullscreen state */
   value: boolean;
   /** The fullscreen enter method */
-  enter: () => void;
+  enter: () => Promise<void>;
   /** The fullscreen exit method */
-  exit: () => void;
+  exit: () => Promise<void>;
   /** The fullscreen toggle method */
-  toggle: () => void;
+  toggle: () => Promise<void>;
 }
 
 export interface UseFullScreen {
@@ -303,12 +303,12 @@ export interface UseFullScreen {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| target | `HookTarget` | - | The target element for fullscreen |
-| options.initialValue | `boolean` | false | initial value of fullscreen |
-| options.onEnter | `() => void` | - | on enter fullscreen |
-| options.onExit | `() => void` | - | on exit fullscreen |
+| Name                 | Type         | Default | Note                              |
+| -------------------- | ------------ | ------- | --------------------------------- |
+| target               | `HookTarget` | -       | The target element for fullscreen |
+| options.initialValue | `boolean`    | false   | initial value of fullscreen       |
+| options.onEnter      | `() => void` | -       | on enter fullscreen               |
+| options.onExit       | `() => void` | -       | on exit fullscreen                |
 
 #### Returns
 
@@ -318,11 +318,11 @@ export interface UseFullScreen {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| options.initialValue | `boolean` | false | initial value of fullscreen |
-| options.onEnter | `() => void` | - | on enter fullscreen |
-| options.onExit | `() => void` | - | on exit fullscreen |
+| Name                 | Type         | Default | Note                        |
+| -------------------- | ------------ | ------- | --------------------------- |
+| options.initialValue | `boolean`    | false   | initial value of fullscreen |
+| options.onEnter      | `() => void` | -       | on enter fullscreen         |
+| options.onExit       | `() => void` | -       | on exit fullscreen          |
 
 #### Returns
 

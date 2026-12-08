@@ -1,11 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-declare global {
-  interface ScreenOrientation {
-    lock: (orientation: OrientationLockType) => Promise<void>;
-  }
-}
-
 /* The use device orientation value type */
 export interface UseOrientationValue {
   /** The current angle */

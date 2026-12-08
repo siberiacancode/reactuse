@@ -141,6 +141,23 @@ targets.forEach((target) => {
       expect(document.exitFullscreen).toHaveBeenCalledTimes(1);
     });
 
+    it('Should not exit fullscreen for another element', async () => {
+      const { result } = renderHook(() => {
+        if (target)
+          return useFullscreen(target) as unknown as UseFullScreenReturn & {
+            ref: StateRef<HTMLDivElement>;
+          };
+        return useFullscreen<HTMLDivElement>();
+      });
+
+      if (!target) act(() => result.current.ref(element));
+
+      (document as any).fullscreenElement = document.body;
+      await act(result.current.exit);
+
+      expect(document.exitFullscreen).not.toHaveBeenCalled();
+    });
+
     it('Should toggle fullscreen', async () => {
       const { result } = renderHook(() => {
         if (target) {
@@ -166,6 +183,24 @@ targets.forEach((target) => {
 
       expect(element.requestFullscreen).toHaveBeenCalledTimes(1);
       expect(document.exitFullscreen).toHaveBeenCalledTimes(1);
+    });
+
+    it('Should enter the target when another element is fullscreen', async () => {
+      const { result } = renderHook(() => {
+        if (target)
+          return useFullscreen(target) as unknown as UseFullScreenReturn & {
+            ref: StateRef<HTMLDivElement>;
+          };
+        return useFullscreen<HTMLDivElement>();
+      });
+
+      if (!target) act(() => result.current.ref(element));
+
+      (document as any).fullscreenElement = document.body;
+      await act(result.current.toggle);
+
+      expect(element.requestFullscreen).toHaveBeenCalledTimes(1);
+      expect(document.exitFullscreen).not.toHaveBeenCalled();
     });
 
     it('Should call onEnter callback', () => {

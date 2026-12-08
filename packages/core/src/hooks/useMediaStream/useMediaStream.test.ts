@@ -90,6 +90,7 @@ targets.forEach((target) => {
 
     expect(result.current.active).toBeFalsy();
     expect(result.current.loading).toBeFalsy();
+    expect(result.current.error).toBeNull();
     expect(result.current.stream).toBeUndefined();
     expect(result.current.supported).toBeTruthy();
     expect(result.current.start).toBeTypeOf('function');
@@ -111,6 +112,7 @@ targets.forEach((target) => {
 
     expect(result.current.active).toBeFalsy();
     expect(result.current.loading).toBeFalsy();
+    expect(result.current.error).toBeNull();
     expect(result.current.stream).toBeUndefined();
     expect(result.current.supported).toBeFalsy();
     expect(result.current.start).toBeTypeOf('function');
@@ -136,6 +138,7 @@ targets.forEach((target) => {
 
     expect(result.current.active).toBeFalsy();
     expect(result.current.loading).toBeFalsy();
+    expect(result.current.error).toBeNull();
     expect(result.current.stream).toBeUndefined();
     expect(result.current.supported).toBeFalsy();
     expect(result.current.start).toBeTypeOf('function');
@@ -344,7 +347,32 @@ targets.forEach((target) => {
     expect(result.current.active).toBeFalsy();
     expect(result.current.loading).toBeFalsy();
     expect(result.current.stream).toBeUndefined();
+    expect(result.current.error).toBe(error);
     expect(onError).toHaveBeenCalledWith(error);
+  });
+
+  it('Should clear error on successful start', async () => {
+    const error = new Error('Permission denied');
+    mockGetUserMedia.mockRejectedValueOnce(error);
+
+    const { result } = renderHook(() => {
+      if (target)
+        return useMediaStream(target) as {
+          ref: StateRef<HTMLVideoElement>;
+        } & UseMediaStreamReturn;
+      return useMediaStream();
+    });
+
+    if (!target) act(() => result.current.ref(element));
+
+    await act(result.current.start);
+
+    expect(result.current.error).toBe(error);
+
+    await act(result.current.start);
+
+    expect(result.current.error).toBeNull();
+    expect(result.current.active).toBeTruthy();
   });
 
   it('Should stop stream when track ends', async () => {

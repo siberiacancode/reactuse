@@ -6,7 +6,7 @@ usage: low
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1768553242000
+lastModifiedTime: 1795197844000
 ---
 
 # useCssVar
@@ -248,7 +248,6 @@ export const useCssVar = ((...params: any[]) => {
     if (!elementRef.current) return;
     const element = elementRef.current;
 
-    if (!element.style) return;
     element.style.setProperty(key, value);
     setValue(value);
   };
@@ -256,7 +255,6 @@ export const useCssVar = ((...params: any[]) => {
   const remove = () => {
     if (!elementRef.current) return;
     const element = elementRef.current;
-    if (!element.style) return;
 
     element.style.removeProperty(key);
     setValue('');
@@ -269,9 +267,7 @@ export const useCssVar = ((...params: any[]) => {
       ((target ? isTarget.getElement(target) : internalRef.current) as HTMLElement) ??
       window.document.documentElement;
 
-    if (!element.style) return;
     element.style.setProperty(key, initialValue);
-    setValue(initialValue);
   }, []);
 
   useEffect(() => {
@@ -282,9 +278,9 @@ export const useCssVar = ((...params: any[]) => {
     elementRef.current = element;
 
     const onChange = () => {
-      const value = window.getComputedStyle(element).getPropertyValue(key)?.trim();
+      const value = window.getComputedStyle(element).getPropertyValue(key).trim();
 
-      setValue(value ?? initialValue);
+      setValue(value);
     };
 
     const observer = new MutationObserver(onChange);
@@ -345,10 +341,10 @@ export interface UseCssVar {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| key | `string` | - | The CSS variable key |
-| initialValue | `string` | - | The initial value of the CSS variable |
+| Name         | Type     | Default | Note                                  |
+| ------------ | -------- | ------- | ------------------------------------- |
+| key          | `string` | -       | The CSS variable key                  |
+| initialValue | `string` | -       | The initial value of the CSS variable |
 
 #### Returns
 
@@ -358,11 +354,11 @@ export interface UseCssVar {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| target | `HookTarget` | - | The target element |
-| key | `string` | - | The CSS variable key |
-| initialValue | `string` | - | The initial value of the CSS variable |
+| Name         | Type         | Default | Note                                  |
+| ------------ | ------------ | ------- | ------------------------------------- |
+| target       | `HookTarget` | -       | The target element                    |
+| key          | `string`     | -       | The CSS variable key                  |
+| initialValue | `string`     | -       | The initial value of the CSS variable |
 
 #### Returns
 

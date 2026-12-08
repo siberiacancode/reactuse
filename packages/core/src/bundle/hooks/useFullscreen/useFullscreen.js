@@ -43,11 +43,11 @@ export const useFullscreen = (...params) => {
     await element.requestFullscreen();
   };
   const exit = async () => {
-    if (!document.fullscreenElement) return;
+    if (!elementRef.current || document.fullscreenElement !== elementRef.current) return;
     await document.exitFullscreen();
   };
   const toggle = async () => {
-    if (document.fullscreenElement) return exit();
+    if (elementRef.current && document.fullscreenElement === elementRef.current) return exit();
     await enter();
   };
   useEffect(() => {

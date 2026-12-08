@@ -18,6 +18,7 @@ export * from './useFullscreen/useFullscreen';
 export * from './useGamepad/useGamepad';
 export * from './useGeolocation/useGeolocation';
 export * from './useMediaControls/useMediaControls';
+export * from './useMediaRecorder/useMediaRecorder';
 export * from './useMediaStream/useMediaStream';
 export * from './useMemory/useMemory';
 export * from './useNetwork/useNetwork';

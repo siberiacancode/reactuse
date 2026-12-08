@@ -101,11 +101,15 @@ it('Should pause and resume correctly', () => {
 
   act(() => result.current.pause());
 
+  expect(result.current.paused).toBeTruthy();
+
   act(() => vi.advanceTimersByTime(1000));
 
   expect(result.current.seconds).toBe(1);
 
   act(() => result.current.start());
+
+  expect(result.current.paused).toBeFalsy();
 
   act(() => vi.advanceTimersByTime(1000));
 
@@ -136,6 +140,26 @@ it('Should toggle pause state', () => {
   expect(result.current.seconds).toBe(1);
 
   expect(result.current.paused).toBeTruthy();
+});
+
+it('Should honor explicit toggle state', () => {
+  const { result } = renderHook(() => useStopwatch({ immediately: true }));
+
+  act(() => result.current.toggle(true));
+
+  expect(result.current.paused).toBeTruthy();
+
+  act(() => vi.advanceTimersByTime(1000));
+
+  expect(result.current.count).toBe(0);
+
+  act(() => result.current.toggle(false));
+
+  expect(result.current.paused).toBeFalsy();
+
+  act(() => vi.advanceTimersByTime(1000));
+
+  expect(result.current.count).toBe(1);
 });
 
 it('Should reset to initial time', () => {
@@ -190,6 +214,102 @@ it('Should reset to initial time', () => {
     expect(result.current.minutes).toBe(after.minutes);
     expect(result.current.seconds).toBe(after.seconds);
   });
+});
+
+it('Should call callback on each tick', () => {
+  const callback = vi.fn();
+  const { result } = renderHook(() => useStopwatch(0, callback));
+
+  act(() => result.current.start());
+
+  act(() => vi.advanceTimersByTime(1000));
+
+  expect(callback).toHaveBeenCalledOnce();
+  expect(callback).toHaveBeenCalledWith(1);
+
+  act(() => vi.advanceTimersByTime(2000));
+
+  expect(callback).toHaveBeenCalledTimes(3);
+  expect(callback).toHaveBeenLastCalledWith(3);
+});
+
+it('Should call on tick with options', () => {
+  const onTick = vi.fn();
+  const { result } = renderHook(() => useStopwatch(10, { immediately: true, onTick }));
+
+  act(() => vi.advanceTimersByTime(1000));
+
+  expect(onTick).toHaveBeenCalledOnce();
+  expect(onTick).toHaveBeenCalledWith(11);
+  expect(result.current.count).toBe(11);
+});
+
+it('Should call on tick with options object', () => {
+  const onTick = vi.fn();
+  renderHook(() => useStopwatch({ initialTime: 5, immediately: true, onTick }));
+
+  act(() => vi.advanceTimersByTime(1000));
+
+  expect(onTick).toHaveBeenCalledWith(6);
+});
+
+it('Should not call on tick when paused', () => {
+  const onTick = vi.fn();
+  const { result } = renderHook(() => useStopwatch({ immediately: true, onTick }));
+
+  act(() => result.current.pause());
+
+  act(() => vi.advanceTimersByTime(3000));
+
+  expect(onTick).not.toHaveBeenCalled();
+});
+
+it('Should call on tick with count after reset', () => {
+  const onTick = vi.fn();
+  const { result } = renderHook(() => useStopwatch({ immediately: true, onTick }));
+
+  act(() => vi.advanceTimersByTime(3000));
+  act(() => result.current.reset());
+  act(() => vi.advanceTimersByTime(1000));
+
+  expect(onTick).toHaveBeenLastCalledWith(1);
+  expect(result.current.count).toBe(1);
+});
+
+it('Should use latest on tick callback', () => {
+  const first = vi.fn();
+  const second = vi.fn();
+  const { rerender } = renderHook((onTick) => useStopwatch({ immediately: true, onTick }), {
+    initialProps: first
+  });
+
+  rerender(second);
+
+  act(() => vi.advanceTimersByTime(1000));
+
+  expect(first).not.toHaveBeenCalled();
+  expect(second).toHaveBeenCalledWith(1);
+});
+
+it('Should update count when initial time changes', () => {
+  const { result, rerender } = renderHook((initialTime) => useStopwatch(initialTime), {
+    initialProps: 10
+  });
+
+  expect(result.current.count).toBe(10);
+
+  rerender(20);
+
+  expect(result.current.count).toBe(20);
+
+  act(() => result.current.start());
+  act(() => vi.advanceTimersByTime(1000));
+
+  expect(result.current.count).toBe(21);
+
+  act(() => result.current.reset());
+
+  expect(result.current.count).toBe(20);
 });
 
 it('Should cleanup interval on unmount', () => {

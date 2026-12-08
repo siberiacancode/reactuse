@@ -6,7 +6,7 @@ usage: medium
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1779190580000
+lastModifiedTime: 1795198491000
 ---
 
 # useCopy
@@ -113,7 +113,7 @@ npx useverse@latest add useCopy
 Copy and paste the following code into your project.
 
 ```tsx
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { copy } from '@/utils/helpers';
 
@@ -150,13 +150,23 @@ export interface UseCopyParams {
 export const useCopy = (delay: number = 1000): UseCopyReturn => {
   const [value, setValue] = useState<string | undefined>();
   const [copied, setCopied] = useState(false);
+  const timeoutIdRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const copyToClipboard = async (text: string) => {
+    if (timeoutIdRef.current) clearTimeout(timeoutIdRef.current);
+
     await copy(text);
     setValue(text);
     setCopied(true);
-    setTimeout(setCopied, delay, false);
+    timeoutIdRef.current = setTimeout(setCopied, delay, false);
   };
+
+  useEffect(
+    () => () => {
+      if (timeoutIdRef.current) clearTimeout(timeoutIdRef.current);
+    },
+    []
+  );
 
   return { value, copied, copy: copyToClipboard };
 };
@@ -192,9 +202,9 @@ export interface UseCopyParams {
 
 ### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| delay | `number` | 1000 | Delay in ms before resetting copied status |
+| Name  | Type     | Default | Note                                       |
+| ----- | -------- | ------- | ------------------------------------------ |
+| delay | `number` | 1000    | Delay in ms before resetting copied status |
 
 ### Returns
 

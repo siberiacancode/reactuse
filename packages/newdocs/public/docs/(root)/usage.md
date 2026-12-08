@@ -164,6 +164,7 @@ Niche utilities for targeted browser APIs, edge cases, and specialized interacti
 - [useLogger](/functions/hooks/useLogger): Hook for debugging lifecycle
 - [useMeasure](/functions/hooks/useMeasure): Hook to measure the size and position of an element
 - [useMediaControls](/functions/hooks/useMediaControls): Hook that provides controls for HTML media elements (audio/video)
+- [useMediaRecorder](/functions/hooks/useMediaRecorder): a caller-owned MediaStream using the browser MediaRecorder API.
 - [useMemory](/functions/hooks/useMemory): Hook that gives you current memory usage
 - [useMouse](/functions/hooks/useMouse): Hook that manages a mouse position
 - [useMutationObserver](/functions/hooks/useMutationObserver): Hook that gives you mutation observer state
