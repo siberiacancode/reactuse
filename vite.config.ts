@@ -9,5 +9,11 @@ export default defineConfig({
   fmt: {
     ...oxfmt,
     ignorePatterns: ['**/dist', '**/node_modules', '**/cache', '**/pnpm-lock.yaml', '**/.next']
+  },
+  lint: {
+    options: {
+      typeAware: true,
+      typeCheck: true
+    }
   }
 });
