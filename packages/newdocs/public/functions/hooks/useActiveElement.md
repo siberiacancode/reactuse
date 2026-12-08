@@ -30,7 +30,9 @@ const HINTS = {
 const Demo = () => {
   const activeElement = useActiveElement<HTMLDivElement>();
   const activeId = activeElement?.value?.dataset?.id;
-  const hint = activeId ? HINTS[activeId] : 'Focus any field to see a helpful tip here.';
+  const hint = activeId
+    ? HINTS[activeId as keyof typeof HINTS]
+    : 'Focus any field to see a helpful tip here.';
 
   return (
     <section>
@@ -251,9 +253,9 @@ export interface UseActiveElement {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| target | `HookTarget` | window | The target element to observe active element changes |
+| Name   | Type         | Default | Note                                                 |
+| ------ | ------------ | ------- | ---------------------------------------------------- |
+| target | `HookTarget` | window  | The target element to observe active element changes |
 
 #### Returns
 

@@ -115,7 +115,10 @@ const Demo = () => {
               aria-label={displayMedia.active ? 'Stop sharing' : 'Share screen'}
               data-variant={displayMedia.active ? 'destructive' : 'secondary'}
               type='button'
-              onClick={displayMedia.active ? displayMedia.stop : displayMedia.start}
+              onClick={() => {
+                if (displayMedia.active) displayMedia.stop();
+                else void displayMedia.start();
+              }}
             >
               <MonitorUpIcon className='size-4' />
             </button>
@@ -408,13 +411,13 @@ export interface UseDisplayMedia {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| target | `HookTarget` | - | The target video element to display the media stream |
-| options.constraints | `UseDisplayMediaConstraints` | - | Default constraints passed to `getDisplayMedia` |
-| options.immediately | `boolean` | false | Whether to start immediately |
-| options.onStart | `(stream: MediaStream) => void` | - | Callback fired when screen sharing starts |
-| options.onStop | `(stream?: MediaStream) => void` | - | Callback fired when screen sharing stops |
+| Name                | Type                             | Default | Note                                                 |
+| ------------------- | -------------------------------- | ------- | ---------------------------------------------------- |
+| target              | `HookTarget`                     | -       | The target video element to display the media stream |
+| options.constraints | `UseDisplayMediaConstraints`     | -       | Default constraints passed to `getDisplayMedia`      |
+| options.immediately | `boolean`                        | false   | Whether to start immediately                         |
+| options.onStart     | `(stream: MediaStream) => void`  | -       | Callback fired when screen sharing starts            |
+| options.onStop      | `(stream?: MediaStream) => void` | -       | Callback fired when screen sharing stops             |
 
 #### Returns
 
@@ -424,12 +427,12 @@ export interface UseDisplayMedia {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| options.constraints | `UseDisplayMediaConstraints` | - | Default constraints passed to `getDisplayMedia` |
-| options.immediately | `boolean` | false | Whether to start immediately |
-| options.onStart | `(stream: MediaStream) => void` | - | Callback fired when screen sharing starts |
-| options.onStop | `(stream?: MediaStream) => void` | - | Callback fired when screen sharing stops |
+| Name                | Type                             | Default | Note                                            |
+| ------------------- | -------------------------------- | ------- | ----------------------------------------------- |
+| options.constraints | `UseDisplayMediaConstraints`     | -       | Default constraints passed to `getDisplayMedia` |
+| options.immediately | `boolean`                        | false   | Whether to start immediately                    |
+| options.onStart     | `(stream: MediaStream) => void`  | -       | Callback fired when screen sharing starts       |
+| options.onStop      | `(stream?: MediaStream) => void` | -       | Callback fired when screen sharing stops        |
 
 #### Returns
 

@@ -34,7 +34,7 @@ const CELL = 16;
 const WIDTH = COLS * CELL;
 const HEIGHT = ROWS * CELL;
 
-const random = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
+const random = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
 
 const Demo = () => {
   const objectUrl = useObjectUrl();
@@ -230,9 +230,9 @@ export interface UseObjectUrlReturn {
 
 ### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| object | `Blob \| MediaSource` | - | The object to represent as a URL |
+| Name   | Type                  | Default | Note                             |
+| ------ | --------------------- | ------- | -------------------------------- |
+| object | `Blob \| MediaSource` | -       | The object to represent as a URL |
 
 ### Returns
 

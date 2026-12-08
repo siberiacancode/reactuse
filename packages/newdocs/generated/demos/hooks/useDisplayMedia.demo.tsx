@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { useDisplayMedia } from '@siberiacancode/reactuse';
 import { MicIcon, MicOffIcon, MonitorUpIcon, PhoneOffIcon } from 'lucide-react';
@@ -99,7 +99,10 @@ const Demo = () => {
               aria-label={displayMedia.active ? 'Stop sharing' : 'Share screen'}
               data-variant={displayMedia.active ? 'destructive' : 'secondary'}
               type='button'
-              onClick={displayMedia.active ? displayMedia.stop : displayMedia.start}
+              onClick={() => {
+                if (displayMedia.active) displayMedia.stop();
+                else void displayMedia.start();
+              }}
             >
               <MonitorUpIcon className='size-4' />
             </button>
