@@ -14,12 +14,12 @@ const MockMediaQueryList = class MediaQueryList {
     this.query = query;
   }
 
-  addEventListener = (_type: keyof MediaQueryListEventMap, listener: any) => {
-    trigger.add(this.query, listener);
+  addEventListener = (type: keyof MediaQueryListEventMap, listener: any) => {
+    if (type === 'change') trigger.add(this.query, listener);
     mockMediaQueryListAddEventListener();
   };
-  removeEventListener = () => {
-    trigger.delete(this.query);
+  removeEventListener = (type: keyof MediaQueryListEventMap) => {
+    if (type === 'change') trigger.delete(this.query);
     mockMediaQueryListRemoveEventListener();
   };
 
@@ -66,7 +66,7 @@ it('Should use device pixel ratio for unsupported', () => {
   expect(result.current.supported).toBeFalsy();
 });
 
-it('Should correct return for unsupported devicePixelRatio', () => {
+it('Should use device pixel ratio for unsupported devicePixelRatio', () => {
   Object.assign(globalThis.window, {
     devicePixelRatio: undefined
   });
@@ -76,7 +76,7 @@ it('Should correct return for unsupported devicePixelRatio', () => {
   expect(result.current.supported).toBeFalsy();
 });
 
-it('Should handle media query change', () => {
+it('Should update value when device pixel ratio changes', () => {
   const { result } = renderHook(useDevicePixelRatio);
   expect(result.current.value).toEqual(1);
 
@@ -87,7 +87,7 @@ it('Should handle media query change', () => {
   expect(mockMediaQueryListAddEventListener).toHaveBeenCalledOnce();
   expect(mockMediaQueryListRemoveEventListener).not.toHaveBeenCalled();
 
-  act(() => trigger.callback(`(resolution: 1dppx)`));
+  act(() => trigger.callback('(resolution: 1dppx)'));
 
   expect(mockMediaQueryListAddEventListener).toHaveBeenCalledTimes(2);
   expect(mockMediaQueryListRemoveEventListener).toHaveBeenCalledOnce();
@@ -102,16 +102,22 @@ it('Should call callback on device pixel ratio change', () => {
     devicePixelRatio: 2
   });
 
-  act(() => trigger.callback(`(resolution: 1dppx)`));
+  act(() => trigger.callback('(resolution: 1dppx)'));
 
   expect(callback).toHaveBeenCalledOnce();
   expect(callback).toHaveBeenCalledWith(2);
 });
 
 it('Should cleanup on unmount', () => {
-  const { unmount } = renderHook(useDevicePixelRatio);
+  const callback = vi.fn();
+  const { unmount } = renderHook(() => useDevicePixelRatio(callback));
 
   unmount();
 
+  Object.assign(globalThis.window, { devicePixelRatio: 2 });
+
+  act(() => trigger.callback('(resolution: 1dppx)'));
+
+  expect(callback).not.toHaveBeenCalled();
   expect(mockMediaQueryListRemoveEventListener).toHaveBeenCalledOnce();
 });

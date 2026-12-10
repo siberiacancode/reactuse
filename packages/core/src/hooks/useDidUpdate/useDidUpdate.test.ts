@@ -19,21 +19,21 @@ it('Should use did update on server side', () => {
   expect(effect).not.toHaveBeenCalled();
 });
 
-it('Should call effect on subsequent updates when dependencies change', () => {
+it('Should use did update in strict mode', () => {
   const effect = vi.fn();
-  const { rerender } = renderHook(({ deps }) => useDidUpdate(effect, deps), {
-    initialProps: { deps: [false] }
+  const { rerender } = renderHook(({ value }) => useDidUpdate(effect, [value]), {
+    initialProps: { value: false },
+    wrapper: React.StrictMode
   });
+
   expect(effect).not.toHaveBeenCalled();
 
-  rerender({ deps: [false] });
-  expect(effect).not.toHaveBeenCalled();
+  rerender({ value: true });
 
-  rerender({ deps: [true] });
   expect(effect).toHaveBeenCalledOnce();
 });
 
-it('Should call effect on rerender when dependencies empty', () => {
+it('Should call effect on each rerender without dependencies', () => {
   const effect = vi.fn();
   const { rerender } = renderHook(() => useDidUpdate(effect));
 
@@ -46,14 +46,16 @@ it('Should call effect on rerender when dependencies empty', () => {
   expect(effect).toHaveBeenCalledTimes(2);
 });
 
-it('Should not call effect on initial render even in strict mode', () => {
+it('Should call effect when dependencies change', () => {
   const effect = vi.fn();
-  const { rerender } = renderHook(() => useDidUpdate(effect, []), {
-    wrapper: React.StrictMode
+  const { rerender } = renderHook(({ deps }) => useDidUpdate(effect, deps), {
+    initialProps: { deps: [false] }
   });
-
   expect(effect).not.toHaveBeenCalled();
 
-  rerender();
+  rerender({ deps: [false] });
   expect(effect).not.toHaveBeenCalled();
+
+  rerender({ deps: [true] });
+  expect(effect).toHaveBeenCalledOnce();
 });

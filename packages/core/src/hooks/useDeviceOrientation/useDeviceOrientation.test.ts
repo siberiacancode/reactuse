@@ -10,7 +10,7 @@ beforeEach(() => {
   });
 });
 
-it('Should use on device orientation', () => {
+it('Should use device orientation', () => {
   const { result } = renderHook(useDeviceOrientation);
 
   expect(result.current.supported).toBeTruthy();
@@ -20,7 +20,7 @@ it('Should use on device orientation', () => {
   expect(result.current.value.absolute).toBeFalsy();
 });
 
-it('Should use on device orientation on server side', () => {
+it('Should use device orientation on server side', () => {
   const { result } = renderHookServer(useDeviceOrientation);
 
   expect(result.current.supported).toBeFalsy();
@@ -34,12 +34,16 @@ it('Should use on device orientation for unsupported', () => {
   Object.assign(globalThis.window, {
     DeviceOrientationEvent: undefined
   });
-  const { result } = renderHook(useDeviceOrientation);
+  const callback = vi.fn();
+  const { result } = renderHook(() => useDeviceOrientation(callback));
+
+  act(() => window.dispatchEvent(new Event('deviceorientation')));
 
   expect(result.current.supported).toBeFalsy();
+  expect(callback).not.toHaveBeenCalled();
 });
 
-it('Should set new values when device orientation change', () => {
+it('Should update value when device orientation changes', () => {
   const { result } = renderHook(useDeviceOrientation);
 
   act(() => {
@@ -58,6 +62,50 @@ it('Should set new values when device orientation change', () => {
   expect(result.current.value.beta).toBe(60);
   expect(result.current.value.gamma).toBe(90);
   expect(result.current.value.absolute).toBeTruthy();
+});
+
+it('Should call callback on device orientation change', () => {
+  const callback = vi.fn();
+  renderHook(() => useDeviceOrientation(callback));
+
+  expect(callback).not.toHaveBeenCalled();
+
+  act(() => {
+    const event = new Event('deviceorientation');
+    Object.assign(event, { alpha: 30, beta: 60, gamma: 90, absolute: true });
+    window.dispatchEvent(event);
+  });
+
+  expect(callback).toHaveBeenCalledExactlyOnceWith({
+    alpha: 30,
+    beta: 60,
+    gamma: 90,
+    absolute: true
+  });
+});
+
+it('Should use latest callback after rerender', () => {
+  const firstCallback = vi.fn();
+  const nextCallback = vi.fn();
+  const { rerender } = renderHook(({ callback }) => useDeviceOrientation(callback), {
+    initialProps: { callback: firstCallback }
+  });
+
+  rerender({ callback: nextCallback });
+
+  act(() => {
+    const event = new Event('deviceorientation');
+    Object.assign(event, { alpha: 1, beta: 2, gamma: 3, absolute: false });
+    window.dispatchEvent(event);
+  });
+
+  expect(firstCallback).not.toHaveBeenCalled();
+  expect(nextCallback).toHaveBeenCalledExactlyOnceWith({
+    alpha: 1,
+    beta: 2,
+    gamma: 3,
+    absolute: false
+  });
 });
 
 it('Should cleanup on unmount', () => {
