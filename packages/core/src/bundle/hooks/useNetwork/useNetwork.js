@@ -52,13 +52,13 @@ export const useNetwork = (callback) => {
     window.addEventListener('online', handleChange, { passive: true });
     window.addEventListener('offline', handleChange, { passive: true });
     const connection = getConnection();
-    if (connection) {
+    if (connection && typeof connection.addEventListener === 'function') {
       connection.addEventListener('change', handleChange, { passive: true });
     }
     return () => {
       window.removeEventListener('online', handleChange);
       window.removeEventListener('offline', handleChange);
-      if (connection) {
+      if (connection && typeof connection.removeEventListener === 'function') {
         connection.removeEventListener('change', handleChange);
       }
     };
