@@ -95,10 +95,20 @@ targets.forEach((target) => {
     it('Should not subscribe when element is not resolved', () => {
       if (target) return;
 
-      const { result } = renderHook(useContextMenu);
+      const addEventListenerSpy = vi.spyOn(element, 'addEventListener');
+      const onOpen = vi.fn();
+      const { result } = renderHook(() => useContextMenu({ onOpen }));
+
+      expect(addEventListenerSpy).not.toHaveBeenCalledWith('contextmenu', expect.any(Function));
+      expect(addEventListenerSpy).not.toHaveBeenCalledWith('touchstart', expect.any(Function));
+
+      act(() => element.dispatchEvent(new MouseEvent('contextmenu')));
+      act(() => element.dispatchEvent(createTouchEvent('touchstart', { x: 10, y: 20 })));
+      act(() => vi.advanceTimersByTime(DEFAULT_DELAY));
 
       expect(result.current.opened).toBeFalsy();
       expect(result.current.position).toBeUndefined();
+      expect(onOpen).not.toHaveBeenCalled();
     });
 
     it('Should open context menu on context menu event', () => {
@@ -345,7 +355,9 @@ targets.forEach((target) => {
       expect(onOpen).toHaveBeenCalledOnce();
 
       act(() => result.current.close());
+      act(() => element.dispatchEvent(createTouchEvent('touchstart', { x: 10, y: 20 })));
       rerender(false);
+      act(() => vi.advanceTimersByTime(DEFAULT_DELAY));
       act(() => element.dispatchEvent(new MouseEvent('contextmenu')));
       expect(result.current.opened).toBeFalsy();
       expect(result.current.position).toBeUndefined();
@@ -445,46 +457,52 @@ targets.forEach((target) => {
 
     it('Should handle target changes', () => {
       const nextElement = document.createElement('div');
+      const onOpen = vi.fn();
       const { result, rerender } = renderHook(
-        (currentTarget) => {
-          if (currentTarget)
-            return useContextMenu(currentTarget) as UseContextMenuReturn & {
+        (target) => {
+          if (target)
+            return useContextMenu(target, { onOpen }) as UseContextMenuReturn & {
               ref: StateRef<HTMLDivElement>;
             };
-          return useContextMenu<HTMLDivElement>();
+          return useContextMenu<HTMLDivElement>({ onOpen });
         },
-        {
-          initialProps: target
-        }
+        { initialProps: target }
       );
 
       if (!target) act(() => result.current.ref(element));
+      act(() => element.dispatchEvent(createTouchEvent('touchstart', { x: 10, y: 20 })));
 
       rerender({ current: nextElement });
+      act(() => vi.advanceTimersByTime(DEFAULT_DELAY));
       act(() => element.dispatchEvent(new MouseEvent('contextmenu')));
       expect(result.current.opened).toBeFalsy();
+      expect(onOpen).not.toHaveBeenCalled();
 
-      act(() =>
-        nextElement.dispatchEvent(new MouseEvent('contextmenu', { clientX: 30, clientY: 40 }))
-      );
+      const event = new MouseEvent('contextmenu', { clientX: 30, clientY: 40 });
+      act(() => nextElement.dispatchEvent(event));
       expect(result.current.opened).toBeTruthy();
       expect(result.current.position).toEqual({ x: 30, y: 40 });
+      expect(onOpen).toHaveBeenCalledExactlyOnceWith({ x: 30, y: 40 }, event);
     });
 
     it('Should cleanup on unmount', () => {
+      const onOpen = vi.fn();
       const removeEventListenerSpy = vi.spyOn(element, 'removeEventListener');
 
       const { result, unmount } = renderHook(() => {
         if (target)
-          return useContextMenu(target) as UseContextMenuReturn & {
+          return useContextMenu(target, { onOpen }) as UseContextMenuReturn & {
             ref: StateRef<HTMLDivElement>;
           };
-        return useContextMenu<HTMLDivElement>();
+        return useContextMenu<HTMLDivElement>({ onOpen });
       });
 
       if (!target) act(() => result.current.ref(element));
 
+      act(() => element.dispatchEvent(createTouchEvent('touchstart', { x: 10, y: 20 })));
       unmount();
+      act(() => vi.advanceTimersByTime(DEFAULT_DELAY));
+      expect(onOpen).not.toHaveBeenCalled();
 
       expect(removeEventListenerSpy).toHaveBeenCalledWith('contextmenu', expect.any(Function));
       expect(removeEventListenerSpy).toHaveBeenCalledWith('touchstart', expect.any(Function));

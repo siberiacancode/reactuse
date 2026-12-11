@@ -43,7 +43,8 @@ export const useDisplayMedia = (...params) => {
   const target = isTarget(params[0]) ? params[0] : undefined;
   const options = params[1] ? params[1] : params[0];
   const immediately = options?.immediately ?? false;
-  const [active, setActive] = useState(false);
+  const [stream, setStream] = useState(null);
+  const active = !!stream;
   const elementRef = useRef(null);
   const streamRef = useRef(null);
   const internalRef = useRefState();
@@ -61,11 +62,11 @@ export const useDisplayMedia = (...params) => {
       track.stop();
     });
     streamRef.current = null;
+    setStream(null);
   };
   const stop = () => {
     if (!supported || !streamRef.current) return;
     const stream = streamRef.current;
-    setActive(false);
     optionsRef.current?.onStop?.(stream);
     cleanup();
   };
@@ -79,7 +80,7 @@ export const useDisplayMedia = (...params) => {
       video: constraintsRef.current.video,
       audio: constraintsRef.current.audio
     });
-    setActive(true);
+    setStream(displayMedia);
     streamRef.current = displayMedia;
     elementRef.current.srcObject = displayMedia;
     optionsRef.current?.onStart?.(displayMedia);
@@ -98,14 +99,14 @@ export const useDisplayMedia = (...params) => {
   }, [target && isTarget.getRawElement(target), internalRef.state]);
   if (target)
     return {
-      stream: streamRef.current,
+      stream,
       active,
       supported,
       start,
       stop
     };
   return {
-    stream: streamRef.current,
+    stream,
     active,
     supported,
     start,

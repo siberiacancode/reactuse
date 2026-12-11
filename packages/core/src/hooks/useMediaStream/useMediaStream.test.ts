@@ -9,10 +9,10 @@ import type { UseMediaStreamReturn } from './useMediaStream';
 import { useMediaStream } from './useMediaStream';
 
 const video = document.createElement('video');
-video.id = 'media-stream-target';
+video.id = 'video-target';
 document.body.appendChild(video);
 
-const element = document.getElementById('media-stream-target') as HTMLVideoElement;
+const element = document.getElementById('video-target') as HTMLVideoElement;
 
 const mockGetUserMedia = vi.fn();
 
@@ -34,13 +34,13 @@ let mockStream = {
 
 const targets = [
   undefined,
-  target('#media-stream-target'),
-  target(document.getElementById('media-stream-target')!),
-  target(() => document.getElementById('media-stream-target')!),
-  { current: document.getElementById('media-stream-target') },
+  target('#video-target'),
+  target(document.getElementById('video-target')!),
+  target(() => document.getElementById('video-target')!),
+  { current: document.getElementById('video-target') },
   Object.assign(() => {}, {
-    state: document.getElementById('media-stream-target'),
-    current: document.getElementById('media-stream-target')
+    state: document.getElementById('video-target'),
+    current: document.getElementById('video-target')
   })
 ];
 

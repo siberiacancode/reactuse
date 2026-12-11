@@ -4,6 +4,7 @@ import { renderHookServer } from '@/tests';
 import { target } from '@/utils/helpers';
 
 import type { StateRef } from '../useRefState/useRefState';
+import type { UseDoubleClickOptions } from './useDoubleClick';
 
 import { DEFAULT_THRESHOLD_TIME, useDoubleClick } from './useDoubleClick';
 
@@ -20,16 +21,16 @@ const targets = [
 ];
 const element = document.getElementById('target') as HTMLDivElement;
 
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 targets.forEach((target) => {
   describe(`${target}`, () => {
-    beforeEach(() => {
-      vi.useFakeTimers();
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
     it('Should use double click', () => {
       const { result } = renderHook(() => {
         if (target) return useDoubleClick(target, vi.fn()) as unknown as StateRef<HTMLDivElement>;
@@ -49,9 +50,53 @@ targets.forEach((target) => {
       if (target) expect(result.current).toBeUndefined();
     });
 
+    it('Should not subscribe when element is not resolved', () => {
+      if (target) return;
+
+      const addEventListenerSpy = vi.spyOn(element, 'addEventListener');
+      const callback = vi.fn();
+      renderHook(() => useDoubleClick(callback));
+
+      expect(addEventListenerSpy).not.toHaveBeenCalledWith('mousedown', expect.any(Function));
+      expect(addEventListenerSpy).not.toHaveBeenCalledWith('touchstart', expect.any(Function));
+
+      act(() => {
+        element.dispatchEvent(new MouseEvent('mousedown'));
+        element.dispatchEvent(new MouseEvent('mousedown'));
+        vi.advanceTimersByTime(DEFAULT_THRESHOLD_TIME);
+      });
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it('Should respect custom threshold', () => {
+      const callback = vi.fn();
+      const onSingleClick = vi.fn();
+      const { result } = renderHook(() => {
+        if (target)
+          return useDoubleClick(target, callback, {
+            threshold: 500,
+            onSingleClick
+          }) as unknown as StateRef<HTMLDivElement>;
+        return useDoubleClick(callback, {
+          threshold: 500,
+          onSingleClick
+        });
+      });
+
+      if (!target) act(() => result.current(element));
+
+      const event = new MouseEvent('mousedown');
+      act(() => element.dispatchEvent(event));
+      act(() => vi.advanceTimersByTime(499));
+      expect(onSingleClick).not.toHaveBeenCalled();
+
+      act(() => vi.advanceTimersByTime(1));
+      expect(onSingleClick).toHaveBeenCalledExactlyOnceWith(event);
+    });
+
     it('Should handle double click with mouse', () => {
       const callback = vi.fn();
-      document.body.appendChild(element);
 
       const { result } = renderHook(() => {
         if (target) return useDoubleClick(target, callback) as unknown as StateRef<HTMLDivElement>;
@@ -64,9 +109,10 @@ targets.forEach((target) => {
 
       expect(callback).not.toHaveBeenCalled();
 
-      act(() => element.dispatchEvent(new MouseEvent('mousedown')));
+      const event = new MouseEvent('mousedown');
+      act(() => element.dispatchEvent(event));
 
-      expect(callback).toHaveBeenCalledOnce();
+      expect(callback).toHaveBeenCalledExactlyOnceWith(event);
     });
 
     it('Should handle double click with touch', () => {
@@ -83,15 +129,15 @@ targets.forEach((target) => {
 
       expect(callback).not.toHaveBeenCalled();
 
-      act(() => element.dispatchEvent(new TouchEvent('touchstart')));
+      const event = new TouchEvent('touchstart');
+      act(() => element.dispatchEvent(event));
 
-      expect(callback).toHaveBeenCalledOnce();
+      expect(callback).toHaveBeenCalledExactlyOnceWith(event);
     });
 
-    it('Should handle single click', () => {
+    it('Should call onSingleClick callback', () => {
       const callback = vi.fn();
       const onSingleClick = vi.fn();
-
       const { result } = renderHook(() => {
         if (target)
           return useDoubleClick(target, callback, {
@@ -102,63 +148,198 @@ targets.forEach((target) => {
 
       if (!target) act(() => result.current(element));
 
-      act(() => element.dispatchEvent(new MouseEvent('mousedown')));
-
+      const event = new MouseEvent('mousedown');
+      act(() => element.dispatchEvent(event));
+      act(() => vi.advanceTimersByTime(DEFAULT_THRESHOLD_TIME - 1));
       expect(onSingleClick).not.toHaveBeenCalled();
 
-      act(() => vi.advanceTimersByTime(DEFAULT_THRESHOLD_TIME));
-
-      expect(onSingleClick).toHaveBeenCalledOnce();
+      act(() => vi.advanceTimersByTime(1));
+      expect(onSingleClick).toHaveBeenCalledExactlyOnceWith(event);
     });
 
-    it('Should respect custom threshold', () => {
+    it('Should cancel single click after double click', () => {
       const callback = vi.fn();
-
+      const onSingleClick = vi.fn();
       const { result } = renderHook(() => {
         if (target)
           return useDoubleClick(target, callback, {
-            threshold: 500
+            onSingleClick
           }) as unknown as StateRef<HTMLDivElement>;
-        return useDoubleClick(callback, { threshold: 500 });
+        return useDoubleClick(callback, { onSingleClick });
+      });
+
+      if (!target) act(() => result.current(element));
+
+      const event = new MouseEvent('mousedown');
+      act(() => element.dispatchEvent(new MouseEvent('mousedown')));
+      act(() => vi.advanceTimersByTime(100));
+      act(() => element.dispatchEvent(event));
+      act(() => vi.advanceTimersByTime(DEFAULT_THRESHOLD_TIME));
+
+      expect(callback).toHaveBeenCalledExactlyOnceWith(event);
+      expect(onSingleClick).not.toHaveBeenCalled();
+    });
+
+    it('Should reset clicks after threshold without single click callback', () => {
+      const callback = vi.fn();
+      const { result } = renderHook(() => {
+        if (target) return useDoubleClick(target, callback) as unknown as StateRef<HTMLDivElement>;
+        return useDoubleClick(callback);
       });
 
       if (!target) act(() => result.current(element));
 
       act(() => element.dispatchEvent(new MouseEvent('mousedown')));
-
-      act(() => vi.advanceTimersByTime(400));
-
+      act(() => vi.advanceTimersByTime(DEFAULT_THRESHOLD_TIME));
       act(() => element.dispatchEvent(new MouseEvent('mousedown')));
 
-      expect(callback).toHaveBeenCalledOnce();
+      expect(callback).not.toHaveBeenCalled();
+
+      const event = new MouseEvent('mousedown');
+      act(() => element.dispatchEvent(event));
+      expect(callback).toHaveBeenCalledExactlyOnceWith(event);
     });
 
-    it('Should handle target changes', () => {
+    it('Should use latest callback', () => {
       const callback = vi.fn();
-      const addEventListenerSpy = vi.spyOn(element, 'addEventListener');
-      const removeEventListenerSpy = vi.spyOn(element, 'removeEventListener');
-
       const { result, rerender } = renderHook(
-        (target) => {
-          if (target) {
+        (callback) => {
+          if (target)
             return useDoubleClick(target, callback) as unknown as StateRef<HTMLDivElement>;
-          }
           return useDoubleClick(callback);
         },
         {
-          initialProps: target
+          initialProps: () => {}
         }
       );
 
       if (!target) act(() => result.current(element));
 
-      expect(addEventListenerSpy).toHaveBeenCalledTimes(2);
-      expect(removeEventListenerSpy).not.toHaveBeenCalled();
+      act(() => element.dispatchEvent(new MouseEvent('mousedown')));
+      rerender(callback);
+      const event = new MouseEvent('mousedown');
+      act(() => element.dispatchEvent(event));
 
-      rerender({ current: document.getElementById('target') });
+      expect(callback).toHaveBeenCalledExactlyOnceWith(event);
+    });
 
-      expect(addEventListenerSpy).toHaveBeenCalledTimes(4);
-      expect(removeEventListenerSpy).toHaveBeenCalledTimes(2);
+    it('Should use latest onSingleClick callback', () => {
+      const callback = vi.fn();
+      const onSingleClick = vi.fn();
+      const { result, rerender } = renderHook((options?: UseDoubleClickOptions) => {
+        if (target)
+          return useDoubleClick(target, callback, options) as unknown as StateRef<HTMLDivElement>;
+        return useDoubleClick(callback, options);
+      });
+
+      if (!target) act(() => result.current(element));
+
+      act(() => element.dispatchEvent(new MouseEvent('mousedown')));
+      rerender({ onSingleClick });
+      act(() => vi.advanceTimersByTime(DEFAULT_THRESHOLD_TIME));
+
+      expect(onSingleClick).toHaveBeenCalledOnce();
+    });
+
+    it('Should use latest threshold', () => {
+      const callback = vi.fn();
+      const onSingleClick = vi.fn();
+      const { result, rerender } = renderHook(
+        (options) => {
+          if (target)
+            return useDoubleClick(target, callback, options) as unknown as StateRef<HTMLDivElement>;
+          return useDoubleClick(callback, options);
+        },
+        {
+          initialProps: { threshold: DEFAULT_THRESHOLD_TIME, onSingleClick }
+        }
+      );
+
+      if (!target) act(() => result.current(element));
+
+      rerender({ threshold: 500, onSingleClick });
+      act(() => element.dispatchEvent(new MouseEvent('mousedown')));
+      act(() => vi.advanceTimersByTime(499));
+      expect(onSingleClick).not.toHaveBeenCalled();
+
+      act(() => vi.advanceTimersByTime(1));
+      expect(onSingleClick).toHaveBeenCalledOnce();
+    });
+
+    it('Should handle target changes', () => {
+      const callback = vi.fn();
+      const { result, rerender } = renderHook(
+        (target) => {
+          if (target)
+            return useDoubleClick(target, callback) as unknown as StateRef<HTMLDivElement>;
+          return useDoubleClick(callback);
+        },
+        { initialProps: target }
+      );
+
+      if (!target) act(() => result.current(element));
+
+      const nextElement = document.createElement('div');
+      if (!target) act(() => result.current(nextElement));
+      else rerender({ current: nextElement });
+
+      act(() => {
+        element.dispatchEvent(new MouseEvent('mousedown'));
+        element.dispatchEvent(new MouseEvent('mousedown'));
+      });
+      expect(callback).not.toHaveBeenCalled();
+
+      const event = new MouseEvent('mousedown');
+      act(() => {
+        nextElement.dispatchEvent(new MouseEvent('mousedown'));
+        nextElement.dispatchEvent(event);
+      });
+      expect(callback).toHaveBeenCalledExactlyOnceWith(event);
+    });
+
+    it('Should cancel pending single click on target change', () => {
+      const callback = vi.fn();
+      const onSingleClick = vi.fn();
+      const { result, rerender } = renderHook(
+        (current) => {
+          if (current)
+            return useDoubleClick(current, callback, {
+              onSingleClick
+            }) as unknown as StateRef<HTMLDivElement>;
+          return useDoubleClick(callback, { onSingleClick });
+        },
+        { initialProps: target }
+      );
+
+      if (!target) act(() => result.current(element));
+
+      act(() => element.dispatchEvent(new MouseEvent('mousedown')));
+      const nextElement = document.createElement('div');
+      if (!target) act(() => result.current(nextElement));
+      else rerender({ current: nextElement });
+      act(() => vi.advanceTimersByTime(DEFAULT_THRESHOLD_TIME));
+
+      expect(onSingleClick).not.toHaveBeenCalled();
+    });
+
+    it('Should cancel pending single click on unmount', () => {
+      const callback = vi.fn();
+      const onSingleClick = vi.fn();
+      const { result, unmount } = renderHook(() => {
+        if (target)
+          return useDoubleClick(target, callback, {
+            onSingleClick
+          }) as unknown as StateRef<HTMLDivElement>;
+        return useDoubleClick(callback, { onSingleClick });
+      });
+
+      if (!target) act(() => result.current(element));
+
+      act(() => element.dispatchEvent(new MouseEvent('mousedown')));
+      unmount();
+      act(() => vi.advanceTimersByTime(DEFAULT_THRESHOLD_TIME));
+
+      expect(onSingleClick).not.toHaveBeenCalled();
     });
 
     it('Should cleanup on unmount', () => {
@@ -174,8 +355,18 @@ targets.forEach((target) => {
 
       unmount();
 
-      expect(removeEventListenerSpy).toBeCalledWith('mousedown', expect.any(Function));
-      expect(removeEventListenerSpy).toBeCalledWith('touchstart', expect.any(Function));
+      expect(removeEventListenerSpy).toHaveBeenCalledWith('mousedown', expect.any(Function));
+      expect(removeEventListenerSpy).toHaveBeenCalledWith('touchstart', expect.any(Function));
+
+      act(() => {
+        element.dispatchEvent(new MouseEvent('mousedown'));
+        element.dispatchEvent(new MouseEvent('mousedown'));
+        element.dispatchEvent(new TouchEvent('touchstart'));
+        element.dispatchEvent(new TouchEvent('touchstart'));
+        vi.advanceTimersByTime(DEFAULT_THRESHOLD_TIME);
+      });
+
+      expect(callback).not.toHaveBeenCalled();
     });
   });
 });

@@ -10,10 +10,10 @@ import type { UseMediaControlsReturn, UseMediaSource } from './useMediaControls'
 import { useMediaControls } from './useMediaControls';
 
 const video = document.createElement('video');
-video.id = 'media-controls-target';
+video.id = 'video-target';
 document.body.appendChild(video);
 
-const element = document.getElementById('media-controls-target') as HTMLVideoElement;
+const element = document.getElementById('video-target') as HTMLVideoElement;
 
 const mockPlay = vi.fn().mockResolvedValue(undefined);
 const mockPause = vi.fn();
@@ -27,13 +27,13 @@ const createTimeRanges = (ranges: [number, number][]): TimeRanges =>
 
 const targets = [
   undefined,
-  target('#media-controls-target'),
-  target(document.getElementById('media-controls-target')!),
-  target(() => document.getElementById('media-controls-target')!),
-  { current: document.getElementById('media-controls-target') },
+  target('#video-target'),
+  target(document.getElementById('video-target')!),
+  target(() => document.getElementById('video-target')!),
+  { current: document.getElementById('video-target') },
   Object.assign(() => {}, {
-    state: document.getElementById('media-controls-target'),
-    current: document.getElementById('media-controls-target')
+    state: document.getElementById('video-target'),
+    current: document.getElementById('video-target')
   })
 ];
 

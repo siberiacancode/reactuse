@@ -6,7 +6,7 @@ usage: low
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1779453143000
+lastModifiedTime: 1796920283000
 ---
 
 # useDeviceOrientation
@@ -176,7 +176,7 @@ npx useverse@latest add useDeviceOrientation
 Copy and paste the following code into your project.
 
 ```tsx
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /* The use device orientation value type */
 export interface UseDeviceOrientationValue {
@@ -189,6 +189,9 @@ export interface UseDeviceOrientationValue {
   /** A number representing the motion of the device around the y axis, express in degrees with values ranging from -90 to 90 */
   gamma: number | null;
 }
+
+/** The use device orientation callback type */
+export type UseDeviceOrientationCallback = (value: UseDeviceOrientationValue) => void;
 
 /* The use device orientation return type */
 export interface UseDeviceOrientationReturn {
@@ -206,12 +209,15 @@ export interface UseDeviceOrientationReturn {
  *
  * @browserapi DeviceOrientationEvent https://developer.mozilla.org/en-US/docs/Web/API/DeviceOrientationEvent/DeviceOrientationEvent
  *
+ * @param {(value: UseDeviceOrientationValue) => void} [callback] The callback invoked when the device orientation changes
  * @returns {UseDeviceOrientationReturn} The current device orientation
  *
  * @example
  * const { supported, value } = useDeviceOrientation();
  */
-export const useDeviceOrientation = (): UseDeviceOrientationReturn => {
+export const useDeviceOrientation = (
+  callback?: UseDeviceOrientationCallback
+): UseDeviceOrientationReturn => {
   const supported =
     typeof window !== 'undefined' &&
     'DeviceOrientationEvent' in window &&
@@ -223,17 +229,23 @@ export const useDeviceOrientation = (): UseDeviceOrientationReturn => {
     gamma: null,
     absolute: false
   });
+  const internalCallbackRef = useRef(callback);
+  internalCallbackRef.current = callback;
 
   useEffect(() => {
     if (!supported) return;
 
-    const onDeviceOrientation = (event: DeviceOrientationEvent) =>
-      setValue({
+    const onDeviceOrientation = (event: DeviceOrientationEvent) => {
+      const nextValue = {
         alpha: event.alpha,
         beta: event.beta,
         gamma: event.gamma,
         absolute: event.absolute
-      });
+      };
+
+      setValue(nextValue);
+      internalCallbackRef.current?.(nextValue);
+    };
 
     window.addEventListener('deviceorientation', onDeviceOrientation);
     return () => {
@@ -270,6 +282,8 @@ export interface UseDeviceOrientationValue {
   gamma: number | null;
 }
 
+export type UseDeviceOrientationCallback = (value: UseDeviceOrientationValue) => void;
+
 export interface UseDeviceOrientationReturn {
   /** Whether the device orientation is supported */
   supported: boolean;
@@ -279,6 +293,12 @@ export interface UseDeviceOrientationReturn {
 ```
 
 ## API
+
+### Parameters
+
+| Name     | Type                                         | Default | Note                                                     |
+| -------- | -------------------------------------------- | ------- | -------------------------------------------------------- |
+| callback | `(value: UseDeviceOrientationValue) => void` | -       | The callback invoked when the device orientation changes |
 
 ### Returns
 

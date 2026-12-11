@@ -55,6 +55,19 @@ it('Should call callback when visibility state changes', () => {
   expect(callback).toHaveBeenCalledWith('visible');
 });
 
+it('Should use latest callback', () => {
+  const visibilitySpy = vi.spyOn(document, 'visibilityState', 'get');
+  const callback = vi.fn();
+  const { rerender } = renderHook(useDocumentVisibility);
+
+  rerender(callback);
+  visibilitySpy.mockReturnValue('hidden');
+
+  act(() => document.dispatchEvent(new Event('visibilitychange')));
+
+  expect(callback).toHaveBeenCalledExactlyOnceWith('hidden');
+});
+
 it('Should cleanup on unmount', () => {
   const removeEventListenerSpy = vi.spyOn(document, 'removeEventListener');
   const { unmount } = renderHook(useDocumentVisibility);

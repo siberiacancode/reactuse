@@ -334,6 +334,9 @@ targets.forEach((target) => {
     });
 
     it('Should recreate effect', () => {
+      const nextElement = document.createElement('div');
+      nextElement.scrollTo = vi.fn();
+      Object.defineProperty(nextElement, 'scrollHeight', { value: 500 });
       const { result, rerender } = renderHook(
         (target) => {
           if (target) return useAutoScroll(target) as unknown as StateRef<HTMLElement>;
@@ -346,8 +349,11 @@ targets.forEach((target) => {
 
       expect(mockMutationObserverObserve).toHaveBeenCalledTimes(1);
 
-      rerender({ current: document.getElementById('target') });
+      rerender({ current: nextElement });
 
+      act(() => trigger.callback(nextElement));
+      expect(nextElement.scrollTo).toHaveBeenCalledWith({ top: 500 });
+      expect(element.scrollTo).not.toHaveBeenCalled();
       expect(mockMutationObserverObserve).toHaveBeenCalledTimes(2);
       expect(mockMutationObserverDisconnect).toHaveBeenCalledTimes(1);
     });

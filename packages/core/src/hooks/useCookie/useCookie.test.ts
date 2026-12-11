@@ -12,6 +12,7 @@ it('Should use cookie', () => {
 
   expect(COOKIE_EVENT).toBe('reactuse-cookie');
   expect(result.current.value).toBeUndefined();
+  expect(document.cookie).toBe('');
   expect(result.current.set).toBeTypeOf('function');
   expect(result.current.remove).toBeTypeOf('function');
 });
@@ -22,6 +23,9 @@ it('Should use cookie on server side', () => {
   expect(result.current.value).toBeUndefined();
   expect(result.current.set).toBeTypeOf('function');
   expect(result.current.remove).toBeTypeOf('function');
+  expect(() => result.current.set('value')).not.toThrow();
+  expect(() => result.current.remove()).not.toThrow();
+  expect(result.current.value).toBeUndefined();
 });
 
 it('Should set initial value', () => {
@@ -36,6 +40,24 @@ it('Should set lazy initial value', () => {
   expect(result.current.value).toBe('value');
   expect(initialValue).toHaveBeenCalledOnce();
   expect(document.cookie).toContain('cookie=value');
+});
+
+it('Should use existing cookie value', () => {
+  document.cookie = 'cookie=stored';
+  const { result } = renderHook(() => useCookie('cookie', 'fallback'));
+
+  expect(result.current.value).toBe('stored');
+  expect(document.cookie).toContain('cookie=stored');
+});
+
+it('Should skip lazy initial value when cookie exists', () => {
+  document.cookie = 'cookie=stored';
+  const initialValue = vi.fn(() => 'fallback');
+  const { result } = renderHook(() => useCookie('cookie', { initialValue }));
+
+  expect(result.current.value).toBe('stored');
+  expect(initialValue).not.toHaveBeenCalled();
+  expect(document.cookie).toContain('cookie=stored');
 });
 
 it('Should set cookie value', () => {
@@ -69,6 +91,40 @@ it('Should set cookie value with options', () => {
   expect(document.cookie).toContain('cookie=value');
 });
 
+it('Should set cookie value with default options', () => {
+  const { result } = renderHook(() =>
+    useCookie<string>('cookie', {
+      initialValue: 'initial',
+      path: '/',
+      sameSite: 'Strict',
+      maxAge: 60
+    })
+  );
+  const mockDocumentCookie = vi.spyOn(Document.prototype, 'cookie', 'set');
+
+  act(() => result.current.set('default'));
+  expect(mockDocumentCookie).toHaveBeenLastCalledWith(
+    'cookie=default; path=/; max-age=60; samesite=Strict'
+  );
+});
+
+it('Should override default options when setting cookie value', () => {
+  const { result } = renderHook(() =>
+    useCookie<string>('cookie', {
+      initialValue: 'initial',
+      path: '/',
+      sameSite: 'Strict',
+      maxAge: 60
+    })
+  );
+  const mockDocumentCookie = vi.spyOn(Document.prototype, 'cookie', 'set');
+
+  act(() => result.current.set('override', { maxAge: 120, sameSite: 'Lax' }));
+  expect(mockDocumentCookie).toHaveBeenLastCalledWith(
+    'cookie=override; path=/; max-age=120; samesite=Lax'
+  );
+});
+
 it('Should serialize cookie attributes', () => {
   const mockDocumentCookie = vi.spyOn(Document.prototype, 'cookie', 'set');
   const expires = new Date('2030-01-01T00:00:00.000Z');
@@ -97,6 +153,39 @@ it('Should remove cookie', () => {
   expect(result.current.value).toBeUndefined();
   expect(document.cookie).not.toContain('cookie');
   expect(mockDocumentCookie).toHaveBeenCalledWith('cookie=; expires=Thu, 01 Jan 1970 00:00:00 GMT');
+});
+
+it('Should remove cookie with default options', () => {
+  const { result } = renderHook(() =>
+    useCookie<string>('cookie', {
+      initialValue: 'initial',
+      path: '/',
+      sameSite: 'Strict'
+    })
+  );
+  const mockDocumentCookie = vi.spyOn(Document.prototype, 'cookie', 'set');
+
+  act(() => result.current.remove());
+  expect(mockDocumentCookie).toHaveBeenLastCalledWith(
+    'cookie=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; samesite=Strict'
+  );
+  expect(document.cookie).toBe('');
+});
+
+it('Should override default options when removing cookie', () => {
+  const { result } = renderHook(() =>
+    useCookie<string>('cookie', {
+      initialValue: 'initial',
+      path: '/',
+      sameSite: 'Strict'
+    })
+  );
+  const mockDocumentCookie = vi.spyOn(Document.prototype, 'cookie', 'set');
+
+  act(() => result.current.remove({ sameSite: 'Lax' }));
+  expect(mockDocumentCookie).toHaveBeenLastCalledWith(
+    'cookie=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; samesite=Lax'
+  );
 });
 
 it('Should serialize attributes when removing cookie', () => {
