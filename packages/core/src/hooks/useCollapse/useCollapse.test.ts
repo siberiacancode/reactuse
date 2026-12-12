@@ -88,6 +88,22 @@ targets.forEach((target) => {
       expect(result.current.toggle).toBeTypeOf('function');
     });
 
+    it('Should not subscribe when element is not resolved', () => {
+      if (target) return;
+
+      const addEventListenerSpy = vi.spyOn(element, 'addEventListener');
+      const onStart = vi.fn();
+      const { result } = renderHook(() => useCollapse(false, { onStart }));
+
+      expect(addEventListenerSpy).not.toHaveBeenCalledWith('transitionend', expect.any(Function));
+
+      act(result.current.open);
+
+      expect(result.current.expanded).toBeTruthy();
+      expect(onStart).not.toHaveBeenCalled();
+      expect(window.requestAnimationFrame).not.toHaveBeenCalled();
+    });
+
     it('Should use initial expanded state', () => {
       const { result } = renderHook(() => {
         if (target)
@@ -101,6 +117,34 @@ targets.forEach((target) => {
 
       expect(result.current.expanded).toBeTruthy();
       expect(element.style).toEqual(expect.objectContaining(INITIAL_STYLES));
+    });
+
+    it('Should update immediately', () => {
+      const onStart = vi.fn();
+      const onEnd = vi.fn();
+      const { result } = renderHook(() => {
+        if (target)
+          return useCollapse(target, false, {
+            duration: 0,
+            onEnd,
+            onStart
+          }) as UseCollapseReturn & { ref: StateRef<HTMLDivElement> };
+        return useCollapse<HTMLDivElement>(false, { duration: 0, onEnd, onStart });
+      });
+
+      if (!target) act(() => result.current.ref(element));
+      act(result.current.open);
+
+      expect(element.style).toEqual(expect.objectContaining(INITIAL_STYLES));
+
+      act(result.current.close);
+
+      expect(element.style.display).toBe('none');
+      expect(element.style.height).toBe('0px');
+      expect(element.style.overflow).toBe('hidden');
+      expect(onStart).toHaveBeenCalledTimes(2);
+      expect(onEnd).toHaveBeenCalledTimes(2);
+      expect(window.requestAnimationFrame).not.toHaveBeenCalled();
     });
 
     it('Should open collapse', () => {
@@ -236,34 +280,6 @@ targets.forEach((target) => {
       expect(element.style.willChange).toBe(INITIAL_STYLES.willChange);
     });
 
-    it('Should update immediately', () => {
-      const onStart = vi.fn();
-      const onEnd = vi.fn();
-      const { result } = renderHook(() => {
-        if (target)
-          return useCollapse(target, false, {
-            duration: 0,
-            onEnd,
-            onStart
-          }) as UseCollapseReturn & { ref: StateRef<HTMLDivElement> };
-        return useCollapse<HTMLDivElement>(false, { duration: 0, onEnd, onStart });
-      });
-
-      if (!target) act(() => result.current.ref(element));
-      act(result.current.open);
-
-      expect(element.style).toEqual(expect.objectContaining(INITIAL_STYLES));
-
-      act(result.current.close);
-
-      expect(element.style.display).toBe('none');
-      expect(element.style.height).toBe('0px');
-      expect(element.style.overflow).toBe('hidden');
-      expect(onStart).toHaveBeenCalledTimes(2);
-      expect(onEnd).toHaveBeenCalledTimes(2);
-      expect(window.requestAnimationFrame).not.toHaveBeenCalled();
-    });
-
     it('Should call transition callbacks', () => {
       const onStart = vi.fn();
       const onEnd = vi.fn();
@@ -285,57 +301,6 @@ targets.forEach((target) => {
         element.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'height' }))
       );
 
-      expect(onEnd).toHaveBeenCalledOnce();
-    });
-
-    it('Should use latest options', () => {
-      const { rerender, result } = renderHook(
-        (options) => {
-          if (target)
-            return useCollapse(target, false, options) as UseCollapseReturn & {
-              ref: StateRef<HTMLDivElement>;
-            };
-          return useCollapse<HTMLDivElement>(false, options);
-        },
-        {
-          initialProps: { duration: 200, easing: 'ease' }
-        }
-      );
-
-      if (!target) act(() => result.current.ref(element));
-      rerender({ duration: 450, easing: 'linear' });
-      act(result.current.open);
-
-      expect(element.style.transition).toBe('height 450ms linear');
-    });
-
-    it('Should use latest callbacks', () => {
-      const initialOnStart = vi.fn();
-      const initialOnEnd = vi.fn();
-      const onStart = vi.fn();
-      const onEnd = vi.fn();
-      const { rerender, result } = renderHook(
-        (callbacks) => {
-          if (target)
-            return useCollapse(target, false, callbacks) as UseCollapseReturn & {
-              ref: StateRef<HTMLDivElement>;
-            };
-          return useCollapse<HTMLDivElement>(false, callbacks);
-        },
-        { initialProps: { onEnd: initialOnEnd, onStart: initialOnStart } }
-      );
-
-      if (!target) act(() => result.current.ref(element));
-      rerender({ onEnd, onStart });
-      act(result.current.open);
-
-      act(() =>
-        element.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'height' }))
-      );
-
-      expect(initialOnStart).not.toHaveBeenCalled();
-      expect(initialOnEnd).not.toHaveBeenCalled();
-      expect(onStart).toHaveBeenCalledOnce();
       expect(onEnd).toHaveBeenCalledOnce();
     });
 
@@ -393,6 +358,57 @@ targets.forEach((target) => {
       expect(element.style.height).toBe('0px');
     });
 
+    it('Should handle options changes', () => {
+      const { rerender, result } = renderHook(
+        (options) => {
+          if (target)
+            return useCollapse(target, false, options) as UseCollapseReturn & {
+              ref: StateRef<HTMLDivElement>;
+            };
+          return useCollapse<HTMLDivElement>(false, options);
+        },
+        {
+          initialProps: { duration: 200, easing: 'ease' }
+        }
+      );
+
+      if (!target) act(() => result.current.ref(element));
+      rerender({ duration: 450, easing: 'linear' });
+      act(result.current.open);
+
+      expect(element.style.transition).toBe('height 450ms linear');
+    });
+
+    it('Should use latest callbacks', () => {
+      const initialOnStart = vi.fn();
+      const initialOnEnd = vi.fn();
+      const onStart = vi.fn();
+      const onEnd = vi.fn();
+      const { rerender, result } = renderHook(
+        (callbacks) => {
+          if (target)
+            return useCollapse(target, false, callbacks) as UseCollapseReturn & {
+              ref: StateRef<HTMLDivElement>;
+            };
+          return useCollapse<HTMLDivElement>(false, callbacks);
+        },
+        { initialProps: { onEnd: initialOnEnd, onStart: initialOnStart } }
+      );
+
+      if (!target) act(() => result.current.ref(element));
+      rerender({ onEnd, onStart });
+      act(result.current.open);
+
+      act(() =>
+        element.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'height' }))
+      );
+
+      expect(initialOnStart).not.toHaveBeenCalled();
+      expect(initialOnEnd).not.toHaveBeenCalled();
+      expect(onStart).toHaveBeenCalledOnce();
+      expect(onEnd).toHaveBeenCalledOnce();
+    });
+
     it('Should handle target changes', () => {
       const nextElement = document.createElement('div');
       Object.assign(nextElement.style, INITIAL_STYLES);
@@ -412,24 +428,13 @@ targets.forEach((target) => {
 
       expect(element.style.display).toBe('none');
 
-      rerender({ current: nextElement });
+      if (!target) act(() => result.current.ref(nextElement));
+      else rerender({ current: nextElement });
 
       expect(element.style).toEqual(expect.objectContaining(INITIAL_STYLES));
       expect(nextElement.style.display).toBe('none');
       expect(nextElement.style.height).toBe('0px');
       expect(nextElement.style.overflow).toBe('hidden');
-    });
-
-    it('Should not subscribe when element is not resolved', () => {
-      if (target) return;
-
-      const { result } = renderHook(useCollapse);
-
-      expect(result.current.expanded).toBeFalsy();
-
-      act(result.current.open);
-
-      expect(result.current.expanded).toBeTruthy();
     });
 
     it('Should cleanup on unmount', () => {

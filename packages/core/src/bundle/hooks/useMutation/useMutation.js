@@ -18,7 +18,6 @@ import { useState } from 'react';
  */
 export const useMutation = (callback, options) => {
   const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState(null);
   const [data, setData] = useState(null);
@@ -32,7 +31,6 @@ export const useMutation = (callback, options) => {
         setIsSuccess(true);
         setIsLoading(false);
         setError(null);
-        setIsError(false);
         return response;
       })
       .catch((error) => {
@@ -62,7 +60,6 @@ export const useMutation = (callback, options) => {
         setIsSuccess(false);
         setIsLoading(false);
         setError(error);
-        setIsError(true);
         if (!requestOptions?.onError) throw error;
         requestOptions?.onError?.(error);
       });
@@ -91,7 +88,7 @@ export const useMutation = (callback, options) => {
     mutate,
     mutateAsync,
     isLoading,
-    isError,
+    isError: !!error,
     isSuccess
   };
 };

@@ -212,7 +212,6 @@ export const useMutation = <Body, Data>(
   options?: UseMutationOptions<Data>
 ) => {
   const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
   const [error, setError] = useState<Error | null>(null);
@@ -233,7 +232,6 @@ export const useMutation = <Body, Data>(
         setIsSuccess(true);
         setIsLoading(false);
         setError(null);
-        setIsError(false);
         return response;
       })
       .catch((error: Error) => {
@@ -267,7 +265,6 @@ export const useMutation = <Body, Data>(
         setIsSuccess(false);
         setIsLoading(false);
         setError(error);
-        setIsError(true);
         if (!requestOptions?.onError) throw error;
         requestOptions?.onError?.(error);
       });
@@ -300,7 +297,7 @@ export const useMutation = <Body, Data>(
     mutate,
     mutateAsync,
     isLoading,
-    isError,
+    isError: !!error,
     isSuccess
   } as UseMutationReturn<Body, Data>;
 };
@@ -311,7 +308,9 @@ Update the import paths to match your project setup.
 ## Usage
 
 ```tsx
-const { mutate, mutateAsync, isLoading, isError, isSuccess, error, data } = useMutation((name) => Promise.resolve(name));
+const { mutate, mutateAsync, isLoading, isError, isSuccess, error, data } = useMutation((name) =>
+  Promise.resolve(name)
+);
 ```
 
 ## Type Declarations
@@ -355,12 +354,12 @@ export interface RequestOptions<Data> extends UseMutationOptions<Data> {
 
 ### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| callback | `(body: Body) => Promise<Data>` | - | The callback function to be invoked |
-| options.retry | `boolean \| number` | - | The retry count of requests |
-| options.onSuccess | `(data: Data) => void` | - | The callback function to be invoked on success |
-| options.onError | `(error: Error) => void` | - | The callback function to be invoked on error |
+| Name              | Type                            | Default | Note                                           |
+| ----------------- | ------------------------------- | ------- | ---------------------------------------------- |
+| callback          | `(body: Body) => Promise<Data>` | -       | The callback function to be invoked            |
+| options.retry     | `boolean \| number`             | -       | The retry count of requests                    |
+| options.onSuccess | `(data: Data) => void`          | -       | The callback function to be invoked on success |
+| options.onError   | `(error: Error) => void`        | -       | The callback function to be invoked on error   |
 
 ### Returns
 

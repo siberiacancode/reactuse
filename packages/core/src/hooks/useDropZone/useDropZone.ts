@@ -123,9 +123,8 @@ export const useDropZone = ((...params: any[]) => {
 
   const dataTypes = options.dataTypes;
 
-  const getFiles = (event: DragEvent) => {
-    if (!event.dataTransfer) return null;
-    const list = [...event.dataTransfer.files];
+  const getFiles = (files: FileList) => {
+    const list = [...files];
     if (options.multiple) return list;
     if (!list.length) return null;
     return [list[0]];
@@ -167,7 +166,7 @@ export const useDropZone = ((...params: any[]) => {
       event.preventDefault();
       event.dataTransfer.dropEffect = 'copy';
 
-      const currentFiles = getFiles(event);
+      const currentFiles = getFiles(event.dataTransfer.files);
 
       if (event.type === 'drop') {
         counterRef.current = 0;

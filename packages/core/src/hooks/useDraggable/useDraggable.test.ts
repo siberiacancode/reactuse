@@ -488,7 +488,7 @@ targets.forEach((target) => {
       expect(onEnd).toHaveBeenCalledOnce();
     });
 
-    it('Should use latest axis option', () => {
+    it('Should handle axis changes', () => {
       const onMove = vi.fn();
       const { result, rerender } = renderHook(
         ({ axis }) => {

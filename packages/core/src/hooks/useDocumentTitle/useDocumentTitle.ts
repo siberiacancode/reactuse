@@ -50,12 +50,7 @@ export function useDocumentTitle(
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
-      setValue((prevValue) => {
-        if (document && document.title !== prevValue) {
-          return document.title;
-        }
-        return prevValue;
-      });
+      setValue(document.title);
     });
 
     observer.observe(document.head.querySelector('title')!, {

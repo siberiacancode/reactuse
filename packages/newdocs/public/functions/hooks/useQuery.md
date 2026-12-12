@@ -241,7 +241,6 @@ export const useQuery = <QueryData, Data = QueryData>(
 
   const [isFetching, setIsFetching] = useState(enabled);
   const [isLoading, setIsLoading] = useState(enabled);
-  const [isError, setIsError] = useState(false);
   const [isRefetching, setIsRefetching] = useState(false);
   const [isSuccess, setIsSuccess] = useState(!!options?.placeholderData);
 
@@ -277,7 +276,6 @@ export const useQuery = <QueryData, Data = QueryData>(
         setData(data as Data);
         setIsSuccess(true);
         setError(undefined);
-        setIsError(false);
         setIsFetching(false);
         if (action === 'init') setIsLoading(false);
         if (action === 'refetch') setIsRefetching(false);
@@ -302,7 +300,6 @@ export const useQuery = <QueryData, Data = QueryData>(
         setData(undefined);
         setIsSuccess(false);
         setError(error);
-        setIsError(true);
         setIsFetching(false);
         if (action === 'init') setIsLoading(false);
         if (action === 'refetch') setIsRefetching(false);
@@ -354,7 +351,7 @@ export const useQuery = <QueryData, Data = QueryData>(
     refetch,
     isFetching,
     isLoading,
-    isError,
+    isError: !!error,
     isSuccess,
     isRefetching,
     fetch
@@ -367,7 +364,8 @@ Update the import paths to match your project setup.
 ## Usage
 
 ```tsx
-const { data, isFetching, isLoading, isError, isSuccess, error, refetch, isRefetching, abort } = useQuery(() => fetch('url'));
+const { data, isFetching, isLoading, isError, isSuccess, error, refetch, isRefetching, abort } =
+  useQuery(() => fetch('url'));
 ```
 
 ## Type Declarations
@@ -431,17 +429,17 @@ export interface UseQueryReturn<Data> {
 
 ### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| callback | `() => Promise<Data>` | - | The callback function to be invoked |
-| options.keys | `DependencyList` | - | The dependencies for the hook |
-| options.onSuccess | `(data: Data) => void` | - | The callback function to be invoked on success |
-| options.onError | `(error: Error) => void` | - | The callback function to be invoked on error |
-| options.select | `UseQueryOptionsSelect<Data>` | - | The select function to be invoked |
-| options.placeholderData | `Data \| (() => Data)` | - | The placeholder data for the hook |
-| options.refetchInterval | `number` | - | The refetch interval |
-| options.retry | `boolean \| number \| ((failureCount: number, error: Error) => boolean)` | - | The retry count of requests, or a function to decide whether to retry |
-| options.retryDelay | `number` | 0 | The delay in milliseconds before retrying the request |
+| Name                    | Type                                                                     | Default | Note                                                                  |
+| ----------------------- | ------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------- |
+| callback                | `() => Promise<Data>`                                                    | -       | The callback function to be invoked                                   |
+| options.keys            | `DependencyList`                                                         | -       | The dependencies for the hook                                         |
+| options.onSuccess       | `(data: Data) => void`                                                   | -       | The callback function to be invoked on success                        |
+| options.onError         | `(error: Error) => void`                                                 | -       | The callback function to be invoked on error                          |
+| options.select          | `UseQueryOptionsSelect<Data>`                                            | -       | The select function to be invoked                                     |
+| options.placeholderData | `Data \| (() => Data)`                                                   | -       | The placeholder data for the hook                                     |
+| options.refetchInterval | `number`                                                                 | -       | The refetch interval                                                  |
+| options.retry           | `boolean \| number \| ((failureCount: number, error: Error) => boolean)` | -       | The retry count of requests, or a function to decide whether to retry |
+| options.retryDelay      | `number`                                                                 | 0       | The delay in milliseconds before retrying the request                 |
 
 ### Returns
 

@@ -27,7 +27,7 @@ const createDragEvent = (
   files: File[] = [],
   types: string[] = []
 ): DragEvent => {
-  const event = new Event(type) as DragEvent;
+  const event = new Event(type, { cancelable: true }) as DragEvent;
 
   const fileList = Object.assign(files, {
     item: (index: number) => files[index] ?? null,
@@ -99,99 +99,136 @@ targets.forEach((target) => {
       expect(result.current.overed).toBeFalsy();
     });
 
-    it('Should handle drop event with callback', () => {
+    it('Should not subscribe when element is not resolved', () => {
+      if (target) return;
+
+      const addEventListenerSpy = vi.spyOn(element, 'addEventListener');
       const callback = vi.fn();
-      const file = new File(['content'], 'test.txt', { type: 'text/plain' });
+
+      renderHook(() => useDropZone(callback));
+
+      expect(addEventListenerSpy).not.toHaveBeenCalledWith('drop', expect.any(Function));
+
+      act(() => element.dispatchEvent(createDragEvent('drop')));
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it('Should handle multiple option', () => {
+      const onDrop = vi.fn();
+      const file = new File(['content'], 'file.txt', {
+        type: 'text/plain'
+      });
 
       const { result } = renderHook(() => {
         if (target)
-          return useDropZone(target, callback) as unknown as {
+          return useDropZone(target, { onDrop, multiple: true }) as unknown as {
             ref: StateRef<HTMLDivElement>;
           } & UseDropZoneReturn;
-        return useDropZone<HTMLDivElement>(callback);
+        return useDropZone<HTMLDivElement>({ onDrop, multiple: true });
       });
 
       if (!target) act(() => result.current.ref(element));
 
-      const dropEvent = createDragEvent('drop', [file], [file.type]);
+      const nextFile = new File(['image'], 'photo.png', { type: 'image/png' });
+      const dropEvent = createDragEvent('drop', [file, nextFile], [file.type, nextFile.type]);
       act(() => element.dispatchEvent(dropEvent));
 
-      expect(callback).toHaveBeenCalledTimes(1);
-      expect(callback).toHaveBeenCalledWith([file], dropEvent);
+      expect(result.current.files).toEqual([file, nextFile]);
+      expect(onDrop).toHaveBeenCalledExactlyOnceWith([file, nextFile], dropEvent);
     });
 
-    it('Should handle drag enter event', () => {
+    it('Should handle dataTypes array', () => {
       const onEnter = vi.fn();
-      const file = new File(['content'], 'file.txt', { type: 'text/plain' });
+
+      const textFile = new File(['content'], 'file.txt', {
+        type: 'text/plain'
+      });
+      const jpgFile = new File(['content'], 'file.jpg', {
+        type: 'image/jpeg'
+      });
 
       const { result } = renderHook(() => {
         if (target)
-          return useDropZone(target, { onEnter }) as unknown as {
+          return useDropZone(target, { onEnter, dataTypes: ['image'] }) as unknown as {
             ref: StateRef<HTMLDivElement>;
           } & UseDropZoneReturn;
-        return useDropZone<HTMLDivElement>({ onEnter });
+        return useDropZone<HTMLDivElement>({ onEnter, dataTypes: ['image'] });
       });
 
       if (!target) act(() => result.current.ref(element));
 
-      expect(result.current.overed).toBeFalsy();
+      const invalidEvent = createDragEvent('dragenter', [textFile], [textFile.type]);
+      act(() => element.dispatchEvent(invalidEvent));
 
-      const dragEvent = createDragEvent('dragenter', [file], [file.type]);
-      act(() => element.dispatchEvent(dragEvent));
+      expect(result.current.overed).toBeFalsy();
+      expect(onEnter).not.toHaveBeenCalled();
+      expect(invalidEvent.dataTransfer!.dropEffect).toBe('none');
+
+      const validEvent = createDragEvent('dragenter', [jpgFile], [jpgFile.type]);
+      act(() => element.dispatchEvent(validEvent));
 
       expect(result.current.overed).toBeTruthy();
-
       expect(onEnter).toHaveBeenCalledTimes(1);
-      expect(onEnter).toHaveBeenCalledWith(dragEvent);
+      expect(validEvent.dataTransfer!.dropEffect).toBe('copy');
     });
 
-    it('Should handle drag leave event', () => {
-      const onLeave = vi.fn();
-      const file = new File(['content'], 'test.txt', { type: 'text/plain' });
+    it('Should handle dataTypes function', () => {
+      const onEnter = vi.fn();
 
+      const textFile = new File(['content'], 'file.txt', {
+        type: 'text/plain'
+      });
+      const jpgFile = new File(['content'], 'file.jpg', {
+        type: 'image/jpeg'
+      });
+
+      const dataTypes = vi.fn((types: string[]) => types.includes('text/plain'));
       const { result } = renderHook(() => {
         if (target)
-          return useDropZone(target, { onLeave }) as unknown as {
+          return useDropZone(target, { onEnter, dataTypes }) as unknown as {
             ref: StateRef<HTMLDivElement>;
           } & UseDropZoneReturn;
-        return useDropZone<HTMLDivElement>({ onLeave });
+        return useDropZone<HTMLDivElement>({ onEnter, dataTypes });
       });
 
       if (!target) act(() => result.current.ref(element));
 
-      const enterEvent = createDragEvent('dragenter', [file], [file.type]);
-      act(() => element.dispatchEvent(enterEvent));
-
-      expect(result.current.overed).toBeTruthy();
-
-      const leaveEvent = createDragEvent('dragleave', [file], [file.type]);
-      act(() => element.dispatchEvent(leaveEvent));
+      const invalidEvent = createDragEvent('dragenter', [jpgFile], [jpgFile.type]);
+      act(() => element.dispatchEvent(invalidEvent));
 
       expect(result.current.overed).toBeFalsy();
+      expect(onEnter).not.toHaveBeenCalled();
+      expect(invalidEvent.dataTransfer!.dropEffect).toBe('none');
+      expect(dataTypes).toHaveBeenNthCalledWith(1, [jpgFile.type]);
 
-      expect(onLeave).toHaveBeenCalledTimes(1);
-      expect(onLeave).toHaveBeenCalledWith(leaveEvent);
+      const validEvent = createDragEvent('dragenter', [textFile], [textFile.type]);
+      act(() => element.dispatchEvent(validEvent));
+
+      expect(result.current.overed).toBeTruthy();
+      expect(onEnter).toHaveBeenCalledTimes(1);
+      expect(validEvent.dataTransfer!.dropEffect).toBe('copy');
+      expect(dataTypes).toHaveBeenNthCalledWith(2, [textFile.type]);
     });
 
-    it('Should handle drag over event', () => {
-      const onOver = vi.fn();
-      const file = new File(['content'], 'test.txt', { type: 'text/plain' });
-
+    it('Should handle empty dataTypes', () => {
+      const onDrop = vi.fn();
+      const options = { onDrop, dataTypes: [] };
       const { result } = renderHook(() => {
         if (target)
-          return useDropZone(target, { onOver }) as unknown as {
+          return useDropZone(target, options) as unknown as {
             ref: StateRef<HTMLDivElement>;
           } & UseDropZoneReturn;
-        return useDropZone<HTMLDivElement>({ onOver });
+        return useDropZone<HTMLDivElement>(options);
       });
 
       if (!target) act(() => result.current.ref(element));
 
-      const overEvent = createDragEvent('dragover', [file], [file.type]);
-      act(() => element.dispatchEvent(overEvent));
+      const event = createDragEvent('drop');
+      act(() => element.dispatchEvent(event));
 
-      expect(onOver).toHaveBeenCalledTimes(1);
-      expect(onOver).toHaveBeenCalledWith(overEvent);
+      expect(onDrop).toHaveBeenCalledTimes(1);
+      expect(event.defaultPrevented).toBe(true);
     });
 
     it('Should handle drop event', () => {
@@ -221,121 +258,344 @@ targets.forEach((target) => {
       expect(onDrop).toHaveBeenCalledWith([file], dropEvent);
     });
 
-    it('Should handle multiple files', () => {
-      const onDrop = vi.fn();
-      const file = new File(['content'], 'file.txt', {
-        type: 'text/plain'
-      });
+    it('Should handle drop event with callback', () => {
+      const callback = vi.fn();
+      const file = new File(['content'], 'test.txt', { type: 'text/plain' });
 
       const { result } = renderHook(() => {
         if (target)
-          return useDropZone(target, { onDrop, multiple: true }) as unknown as {
+          return useDropZone(target, callback) as unknown as {
             ref: StateRef<HTMLDivElement>;
           } & UseDropZoneReturn;
-        return useDropZone<HTMLDivElement>({ onDrop, multiple: true });
+        return useDropZone<HTMLDivElement>(callback);
       });
 
       if (!target) act(() => result.current.ref(element));
 
-      const dropEvent = createDragEvent('drop', [file, file], [file.type, file.type]);
+      const dropEvent = createDragEvent('drop', [file], [file.type]);
       act(() => element.dispatchEvent(dropEvent));
 
-      expect(result.current.files).toHaveLength(2);
-      expect(onDrop).toHaveBeenCalledWith([file, file], dropEvent);
+      expect(callback).toHaveBeenCalledTimes(1);
+      expect(callback).toHaveBeenCalledWith([file], dropEvent);
     });
 
-    it('Should filter files by dataTypes array', () => {
-      const onEnter = vi.fn();
-
-      const textFile = new File(['content'], 'file.txt', {
-        type: 'text/plain'
-      });
-      const jpgFile = new File(['content'], 'file.jpg', {
-        type: 'image/jpeg'
-      });
-
+    it('Should handle empty drop', () => {
+      const onDrop = vi.fn();
       const { result } = renderHook(() => {
-        const dataTypes = ['image'];
         if (target)
-          return useDropZone(target, {
-            onEnter,
-            dataTypes
-          }) as unknown as {
+          return useDropZone(target, { onDrop }) as unknown as {
             ref: StateRef<HTMLDivElement>;
           } & UseDropZoneReturn;
-        return useDropZone<HTMLDivElement>({
-          onEnter,
-          dataTypes
-        });
+        return useDropZone<HTMLDivElement>({ onDrop });
       });
 
       if (!target) act(() => result.current.ref(element));
 
-      const invalidEvent = createDragEvent('dragenter', [textFile], [textFile.type]);
-      act(() => element.dispatchEvent(invalidEvent));
+      const event = createDragEvent('drop');
+      act(() => element.dispatchEvent(event));
 
-      expect(result.current.overed).toBeFalsy();
-      expect(onEnter).not.toHaveBeenCalled();
-      expect(invalidEvent.dataTransfer!.dropEffect).toBe('none');
-
-      const validEvent = createDragEvent('dragenter', [jpgFile], [jpgFile.type]);
-      act(() => element.dispatchEvent(validEvent));
-
-      expect(result.current.overed).toBeTruthy();
-      expect(onEnter).toHaveBeenCalledTimes(1);
-      expect(validEvent.dataTransfer!.dropEffect).toBe('copy');
+      expect(result.current.files).toEqual(null);
+      expect(onDrop).toHaveBeenCalledExactlyOnceWith(null, event);
+      expect(event.defaultPrevented).toBe(true);
+      expect(event.dataTransfer!.dropEffect).toBe('copy');
     });
 
-    it('Should filter files by dataTypes function', () => {
-      const onEnter = vi.fn();
-
-      const textFile = new File(['content'], 'file.txt', {
-        type: 'text/plain'
-      });
-      const jpgFile = new File(['content'], 'file.jpg', {
-        type: 'image/jpeg'
-      });
-
+    it('Should handle empty drop with multiple option', () => {
+      const onDrop = vi.fn();
       const { result } = renderHook(() => {
-        const dataTypes = (types: string[]) => {
-          console.log('@types', types, types.includes('text/plain'));
-          return types.includes('text/plain');
-        };
-
         if (target)
-          return useDropZone(target, {
-            onEnter,
-            dataTypes
-          }) as unknown as {
+          return useDropZone(target, { multiple: true, onDrop }) as unknown as {
             ref: StateRef<HTMLDivElement>;
           } & UseDropZoneReturn;
-        return useDropZone<HTMLDivElement>({
-          onEnter,
-          dataTypes
-        });
+        return useDropZone<HTMLDivElement>({ multiple: true, onDrop });
       });
 
       if (!target) act(() => result.current.ref(element));
 
-      const invalidEvent = createDragEvent('dragenter', [jpgFile], [jpgFile.type]);
-      act(() => element.dispatchEvent(invalidEvent));
+      const event = createDragEvent('drop');
+      act(() => element.dispatchEvent(event));
+
+      expect(result.current.files).toEqual([]);
+      expect(onDrop).toHaveBeenCalledExactlyOnceWith([], event);
+      expect(event.defaultPrevented).toBe(true);
+      expect(event.dataTransfer!.dropEffect).toBe('copy');
+    });
+
+    it('Should call onEnter callback', () => {
+      const onEnter = vi.fn();
+      const file = new File(['content'], 'file.txt', { type: 'text/plain' });
+
+      const { result } = renderHook(() => {
+        if (target)
+          return useDropZone(target, { onEnter }) as unknown as {
+            ref: StateRef<HTMLDivElement>;
+          } & UseDropZoneReturn;
+        return useDropZone<HTMLDivElement>({ onEnter });
+      });
+
+      if (!target) act(() => result.current.ref(element));
 
       expect(result.current.overed).toBeFalsy();
-      expect(onEnter).not.toHaveBeenCalled();
-      expect(invalidEvent.dataTransfer!.dropEffect).toBe('none');
 
-      const validEvent = createDragEvent('dragenter', [textFile], [textFile.type]);
-      act(() => element.dispatchEvent(validEvent));
+      const dragEvent = createDragEvent('dragenter', [file], [file.type]);
+      act(() => element.dispatchEvent(dragEvent));
 
       expect(result.current.overed).toBeTruthy();
+
       expect(onEnter).toHaveBeenCalledTimes(1);
-      expect(validEvent.dataTransfer!.dropEffect).toBe('copy');
+      expect(onEnter).toHaveBeenCalledWith(dragEvent);
+    });
+
+    it('Should call onOver callback', () => {
+      const onOver = vi.fn();
+      const file = new File(['content'], 'test.txt', { type: 'text/plain' });
+
+      const { result } = renderHook(() => {
+        if (target)
+          return useDropZone(target, { onOver }) as unknown as {
+            ref: StateRef<HTMLDivElement>;
+          } & UseDropZoneReturn;
+        return useDropZone<HTMLDivElement>({ onOver });
+      });
+
+      if (!target) act(() => result.current.ref(element));
+
+      const overEvent = createDragEvent('dragover', [file], [file.type]);
+      act(() => element.dispatchEvent(overEvent));
+
+      expect(onOver).toHaveBeenCalledTimes(1);
+      expect(onOver).toHaveBeenCalledWith(overEvent);
+    });
+
+    it('Should call onLeave callback', () => {
+      const onLeave = vi.fn();
+      const file = new File(['content'], 'test.txt', { type: 'text/plain' });
+
+      const { result } = renderHook(() => {
+        if (target)
+          return useDropZone(target, { onLeave }) as unknown as {
+            ref: StateRef<HTMLDivElement>;
+          } & UseDropZoneReturn;
+        return useDropZone<HTMLDivElement>({ onLeave });
+      });
+
+      if (!target) act(() => result.current.ref(element));
+
+      const enterEvent = createDragEvent('dragenter', [file], [file.type]);
+      act(() => element.dispatchEvent(enterEvent));
+
+      expect(result.current.overed).toBeTruthy();
+
+      const leaveEvent = createDragEvent('dragleave', [file], [file.type]);
+      act(() => element.dispatchEvent(leaveEvent));
+
+      expect(result.current.overed).toBeFalsy();
+
+      expect(onLeave).toHaveBeenCalledTimes(1);
+      expect(onLeave).toHaveBeenCalledWith(leaveEvent);
+    });
+
+    it('Should handle drag over without callback', () => {
+      const { result } = renderHook(() => {
+        if (target)
+          return useDropZone(target) as unknown as {
+            ref: StateRef<HTMLDivElement>;
+          } & UseDropZoneReturn;
+        return useDropZone<HTMLDivElement>();
+      });
+
+      if (!target) act(() => result.current.ref(element));
+      const event = createDragEvent('dragover');
+      act(() => element.dispatchEvent(event));
+      expect(event.defaultPrevented).toBe(true);
+      expect(event.dataTransfer!.dropEffect).toBe('copy');
+    });
+
+    it('Should keep overed while dragging nested elements', () => {
+      const onLeave = vi.fn();
+      const { result } = renderHook(() => {
+        if (target)
+          return useDropZone(target, { onLeave }) as unknown as {
+            ref: StateRef<HTMLDivElement>;
+          } & UseDropZoneReturn;
+        return useDropZone<HTMLDivElement>({ onLeave });
+      });
+
+      if (!target) act(() => result.current.ref(element));
+
+      act(() => {
+        element.dispatchEvent(createDragEvent('dragenter'));
+        element.dispatchEvent(createDragEvent('dragenter'));
+        element.dispatchEvent(createDragEvent('dragleave'));
+      });
+      expect(result.current.overed).toBe(true);
+      expect(onLeave).not.toHaveBeenCalled();
+
+      act(() => element.dispatchEvent(createDragEvent('dragleave')));
+      expect(result.current.overed).toBe(false);
+      expect(onLeave).toHaveBeenCalledOnce();
+    });
+
+    it('Should reset overed after drop', () => {
+      const { result } = renderHook(() => {
+        if (target)
+          return useDropZone(target) as unknown as {
+            ref: StateRef<HTMLDivElement>;
+          } & UseDropZoneReturn;
+        return useDropZone<HTMLDivElement>();
+      });
+
+      if (!target) act(() => result.current.ref(element));
+      act(() => {
+        element.dispatchEvent(createDragEvent('dragenter'));
+        element.dispatchEvent(createDragEvent('dragenter'));
+        element.dispatchEvent(createDragEvent('drop'));
+      });
+      expect(result.current.overed).toBe(false);
+      act(() => {
+        element.dispatchEvent(createDragEvent('dragenter'));
+        element.dispatchEvent(createDragEvent('dragleave'));
+      });
+      expect(result.current.overed).toBe(false);
+    });
+
+    it('Should update files on next drop', () => {
+      const onDrop = vi.fn();
+      const file = new File(['first'], 'first.txt', { type: 'text/plain' });
+      const nextFile = new File(['second'], 'second.txt', { type: 'text/plain' });
+      const { result } = renderHook(() => {
+        if (target)
+          return useDropZone(target, { onDrop }) as unknown as {
+            ref: StateRef<HTMLDivElement>;
+          } & UseDropZoneReturn;
+        return useDropZone<HTMLDivElement>({ onDrop });
+      });
+
+      if (!target) act(() => result.current.ref(element));
+
+      const event = createDragEvent('drop', [file], [file.type]);
+      act(() => element.dispatchEvent(event));
+      expect(result.current.files).toEqual([file]);
+      expect(onDrop).toHaveBeenNthCalledWith(1, [file], event);
+
+      const nextEvent = createDragEvent('drop', [nextFile], [nextFile.type]);
+      act(() => element.dispatchEvent(nextEvent));
+      expect(result.current.files).toEqual([nextFile]);
+      expect(onDrop).toHaveBeenCalledTimes(2);
+      expect(onDrop).toHaveBeenNthCalledWith(2, [nextFile], nextEvent);
+    });
+
+    it('Should not update files on invalid drop', () => {
+      const onDrop = vi.fn();
+      const file = new File(['text'], 'file.txt', { type: 'text/plain' });
+      const invalidFile = new File(['image'], 'photo.png', { type: 'image/png' });
+      const { result } = renderHook(() => {
+        if (target)
+          return useDropZone(target, { onDrop, dataTypes: ['text'] }) as unknown as {
+            ref: StateRef<HTMLDivElement>;
+          } & UseDropZoneReturn;
+        return useDropZone<HTMLDivElement>({ onDrop, dataTypes: ['text'] });
+      });
+
+      if (!target) act(() => result.current.ref(element));
+
+      const event = createDragEvent('drop', [file], [file.type]);
+      act(() => element.dispatchEvent(event));
+      expect(result.current.files).toEqual([file]);
+      expect(onDrop).toHaveBeenCalledExactlyOnceWith([file], event);
+
+      const invalidEvent = createDragEvent('drop', [invalidFile], [invalidFile.type]);
+      act(() => element.dispatchEvent(invalidEvent));
+      expect(result.current.files).toEqual([file]);
+      expect(onDrop).toHaveBeenCalledOnce();
+      expect(invalidEvent.defaultPrevented).toBe(false);
+      expect(invalidEvent.dataTransfer!.dropEffect).toBe('none');
+    });
+
+    it('Should ignore events without dataTransfer', () => {
+      const onDrop = vi.fn();
+      const { result } = renderHook(() => {
+        if (target)
+          return useDropZone(target, { onDrop }) as unknown as {
+            ref: StateRef<HTMLDivElement>;
+          } & UseDropZoneReturn;
+        return useDropZone<HTMLDivElement>({ onDrop });
+      });
+
+      if (!target) act(() => result.current.ref(element));
+      const event = new Event('drop', { cancelable: true });
+      act(() => element.dispatchEvent(event));
+      expect(onDrop).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('Should reject multiple files by default', () => {
+      const onDrop = vi.fn();
+      const { result } = renderHook(() => {
+        if (target)
+          return useDropZone(target, { onDrop }) as unknown as {
+            ref: StateRef<HTMLDivElement>;
+          } & UseDropZoneReturn;
+        return useDropZone<HTMLDivElement>({ onDrop });
+      });
+
+      if (!target) act(() => result.current.ref(element));
+      const event = createDragEvent('drop', [], ['text/plain', 'text/plain']);
+      act(() => element.dispatchEvent(event));
+      expect(onDrop).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+      expect(event.dataTransfer!.dropEffect).toBe('none');
+    });
+
+    it('Should reject missing data types', () => {
+      const onDrop = vi.fn();
+      const options = { onDrop, dataTypes: ['image'] };
+      const { result } = renderHook(() => {
+        if (target)
+          return useDropZone(target, options) as unknown as {
+            ref: StateRef<HTMLDivElement>;
+          } & UseDropZoneReturn;
+        return useDropZone<HTMLDivElement>(options);
+      });
+
+      if (!target) act(() => result.current.ref(element));
+
+      const event = createDragEvent('drop');
+      act(() => element.dispatchEvent(event));
+
+      expect(onDrop).toHaveBeenCalledTimes(0);
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('Should reject files with invalid data types', () => {
+      const onDrop = vi.fn();
+      const { result } = renderHook(() => {
+        if (target)
+          return useDropZone(target, {
+            onDrop,
+            multiple: true,
+            dataTypes: ['image', 'text']
+          }) as unknown as { ref: StateRef<HTMLDivElement> } & UseDropZoneReturn;
+        return useDropZone<HTMLDivElement>({
+          onDrop,
+          multiple: true,
+          dataTypes: ['image', 'text']
+        });
+      });
+
+      if (!target) act(() => result.current.ref(element));
+      const valid = createDragEvent('drop', [], ['image/png', 'text/plain']);
+      act(() => element.dispatchEvent(valid));
+      expect(onDrop).toHaveBeenCalledOnce();
+      onDrop.mockClear();
+      const invalid = createDragEvent('drop', [], ['image/png', 'application/pdf']);
+      act(() => element.dispatchEvent(invalid));
+      expect(onDrop).not.toHaveBeenCalled();
+      expect(invalid.defaultPrevented).toBe(false);
     });
 
     it('Should handle target changes', () => {
       const onDrop = vi.fn();
-      const addEventListenerSpy = vi.spyOn(element, 'addEventListener');
-      const removeEventListenerSpy = vi.spyOn(element, 'removeEventListener');
 
       const { result, rerender } = renderHook(
         (target) => {
@@ -352,34 +612,45 @@ targets.forEach((target) => {
 
       if (!target) act(() => result.current.ref(element));
 
-      expect(addEventListenerSpy).toHaveBeenCalledTimes(4);
-      expect(removeEventListenerSpy).not.toHaveBeenCalled();
+      const nextElement = document.createElement('div');
+      if (!target) act(() => result.current.ref(nextElement));
+      else rerender({ current: nextElement });
 
-      rerender({ current: document.getElementById('target') });
+      act(() => element.dispatchEvent(createDragEvent('drop')));
+      expect(onDrop).not.toHaveBeenCalled();
 
-      expect(addEventListenerSpy).toHaveBeenCalledTimes(8);
-      expect(removeEventListenerSpy).toHaveBeenCalledTimes(4);
+      const event = createDragEvent('drop');
+      act(() => nextElement.dispatchEvent(event));
+      expect(onDrop).toHaveBeenCalledExactlyOnceWith(null, event);
     });
 
     it('Should cleanup on unmount', () => {
-      const removeEventListenerSpy = vi.spyOn(element, 'removeEventListener');
+      const callback = vi.fn();
+      const options = { onDrop: callback, onEnter: callback, onLeave: callback, onOver: callback };
 
       const { result, unmount } = renderHook(() => {
         if (target)
-          return useDropZone(target) as unknown as {
+          return useDropZone(target, options) as unknown as {
             ref: StateRef<HTMLDivElement>;
           } & UseDropZoneReturn;
-        return useDropZone<HTMLDivElement>();
+        return useDropZone<HTMLDivElement>(options);
       });
 
       if (!target) act(() => result.current.ref(element));
 
-      unmount();
+      act(() => element.dispatchEvent(createDragEvent('dragenter')));
+      expect(callback).toHaveBeenCalledOnce();
 
-      expect(removeEventListenerSpy).toHaveBeenCalledWith('dragenter', expect.any(Function));
-      expect(removeEventListenerSpy).toHaveBeenCalledWith('dragover', expect.any(Function));
-      expect(removeEventListenerSpy).toHaveBeenCalledWith('dragleave', expect.any(Function));
-      expect(removeEventListenerSpy).toHaveBeenCalledWith('drop', expect.any(Function));
+      unmount();
+      callback.mockClear();
+
+      act(() => {
+        element.dispatchEvent(createDragEvent('dragenter'));
+        element.dispatchEvent(createDragEvent('dragover'));
+        element.dispatchEvent(createDragEvent('dragleave'));
+        element.dispatchEvent(createDragEvent('drop'));
+      });
+      expect(callback).not.toHaveBeenCalled();
     });
   });
 });

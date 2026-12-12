@@ -91,7 +91,6 @@ export const useQuery = <QueryData, Data = QueryData>(
 
   const [isFetching, setIsFetching] = useState(enabled);
   const [isLoading, setIsLoading] = useState(enabled);
-  const [isError, setIsError] = useState(false);
   const [isRefetching, setIsRefetching] = useState(false);
   const [isSuccess, setIsSuccess] = useState(!!options?.placeholderData);
 
@@ -127,7 +126,6 @@ export const useQuery = <QueryData, Data = QueryData>(
         setData(data as Data);
         setIsSuccess(true);
         setError(undefined);
-        setIsError(false);
         setIsFetching(false);
         if (action === 'init') setIsLoading(false);
         if (action === 'refetch') setIsRefetching(false);
@@ -152,7 +150,6 @@ export const useQuery = <QueryData, Data = QueryData>(
         setData(undefined);
         setIsSuccess(false);
         setError(error);
-        setIsError(true);
         setIsFetching(false);
         if (action === 'init') setIsLoading(false);
         if (action === 'refetch') setIsRefetching(false);
@@ -204,7 +201,7 @@ export const useQuery = <QueryData, Data = QueryData>(
     refetch,
     isFetching,
     isLoading,
-    isError,
+    isError: !!error,
     isSuccess,
     isRefetching,
     fetch

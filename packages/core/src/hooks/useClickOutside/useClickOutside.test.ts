@@ -43,6 +43,53 @@ targets.forEach((target) => {
       if (target) expect(result.current).toBeUndefined();
     });
 
+    it('Should not subscribe when element is not resolved', () => {
+      if (target) return;
+
+      const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
+      const callback = vi.fn();
+
+      renderHook(() => useClickOutside(callback));
+
+      expect(addEventListenerSpy).not.toHaveBeenCalledWith('click', expect.any(Function));
+
+      act(() => document.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it('Should handle enabled option', () => {
+      const callback = vi.fn();
+
+      const { result } = renderHook(() => {
+        if (target)
+          return useClickOutside(target, callback, {
+            enabled: false
+          }) as unknown as StateRef<HTMLDivElement>;
+        return useClickOutside(callback, { enabled: false });
+      });
+
+      if (!target) act(() => result.current(element));
+
+      act(() => document.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it('Should subscribe once on mount', () => {
+      const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
+      const callback = vi.fn();
+
+      const { result } = renderHook(() => {
+        if (target) return useClickOutside(target, callback) as unknown as StateRef<HTMLDivElement>;
+        return useClickOutside(callback);
+      });
+
+      if (!target) act(() => result.current(element));
+
+      expect(addEventListenerSpy).toHaveBeenCalledExactlyOnceWith('click', expect.any(Function));
+    });
+
     it('Should call callback when clicked outside', () => {
       const callback = vi.fn();
 
@@ -75,35 +122,6 @@ targets.forEach((target) => {
       expect(callback).not.toHaveBeenCalled();
     });
 
-    it('Should subscribe once on mount', () => {
-      const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
-      const callback = vi.fn();
-
-      const { result } = renderHook(() => {
-        if (target) return useClickOutside(target, callback) as unknown as StateRef<HTMLDivElement>;
-        return useClickOutside(callback);
-      });
-
-      if (!target) act(() => result.current(element));
-
-      expect(addEventListenerSpy).toHaveBeenCalledWith('click', expect.any(Function));
-    });
-
-    it('Should not subscribe when element is not resolved', () => {
-      if (target) return;
-
-      const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
-      const callback = vi.fn();
-
-      renderHook(() => useClickOutside(callback));
-
-      expect(addEventListenerSpy).not.toHaveBeenCalledWith('click', expect.any(Function));
-
-      act(() => document.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-
-      expect(callback).not.toHaveBeenCalled();
-    });
-
     it('Should use latest callback', () => {
       const initialCallback = vi.fn();
       const callback = vi.fn();
@@ -127,24 +145,6 @@ targets.forEach((target) => {
 
       expect(initialCallback).not.toHaveBeenCalled();
       expect(callback).toHaveBeenCalledOnce();
-    });
-
-    it('Should not call callback when disabled', () => {
-      const callback = vi.fn();
-
-      const { result } = renderHook(() => {
-        if (target)
-          return useClickOutside(target, callback, {
-            enabled: false
-          }) as unknown as StateRef<HTMLDivElement>;
-        return useClickOutside(callback, { enabled: false });
-      });
-
-      if (!target) act(() => result.current(element));
-
-      act(() => document.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-
-      expect(callback).not.toHaveBeenCalled();
     });
 
     it('Should handle enabled changes', () => {
@@ -182,31 +182,32 @@ targets.forEach((target) => {
       expect(callback).toHaveBeenCalledOnce();
     });
 
-    it('Should recreate effect', () => {
+    it('Should handle target changes', () => {
       const callback = vi.fn();
-      const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
-      const removeEventListenerSpy = vi.spyOn(document, 'removeEventListener');
-
+      const nextElement = document.createElement('div');
+      document.body.appendChild(nextElement);
       const { result, rerender } = renderHook(
         (target) => {
           if (target)
             return useClickOutside(target, callback) as unknown as StateRef<HTMLDivElement>;
           return useClickOutside(callback);
         },
-        {
-          initialProps: target
-        }
+        { initialProps: target }
       );
 
       if (!target) act(() => result.current(element));
 
-      expect(addEventListenerSpy).toHaveBeenCalledOnce();
-      expect(removeEventListenerSpy).not.toHaveBeenCalled();
+      if (!target) act(() => result.current(nextElement));
+      else rerender({ current: nextElement });
 
-      rerender({ current: document.getElementById('target') });
+      act(() => nextElement.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      expect(callback).not.toHaveBeenCalled();
 
-      expect(addEventListenerSpy).toHaveBeenCalledTimes(2);
-      expect(removeEventListenerSpy).toHaveBeenCalledOnce();
+      const event = new MouseEvent('click', { bubbles: true });
+      act(() => element.dispatchEvent(event));
+      expect(callback).toHaveBeenCalledExactlyOnceWith(event);
+
+      nextElement.remove();
     });
 
     it('Should cleanup on unmount', () => {
@@ -224,6 +225,9 @@ targets.forEach((target) => {
 
       expect(removeEventListenerSpy).toHaveBeenCalledOnce();
       expect(removeEventListenerSpy).toHaveBeenCalledWith('click', expect.any(Function));
+
+      act(() => document.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      expect(callback).not.toHaveBeenCalled();
     });
   });
 });

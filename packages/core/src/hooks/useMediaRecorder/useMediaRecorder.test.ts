@@ -65,10 +65,6 @@ beforeEach(() => {
   vi.stubGlobal('MediaRecorder', MockMediaRecorder);
 });
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 it('Should use media recorder', () => {
   const { result } = renderHook(useMediaRecorder);
 

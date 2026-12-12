@@ -22,12 +22,6 @@ const targets = [
 
 const element = document.getElementById('target') as HTMLDivElement;
 
-beforeEach(() => {
-  window.document.documentElement.style.removeProperty('--test-color');
-  element.style.removeProperty('--test-color');
-  element.className = '';
-});
-
 const trigger = createTrigger<Node, MutationCallback>();
 const mockMutationObserverObserve = vi.fn();
 const mockMutationObserverDisconnect = vi.fn();
@@ -37,15 +31,27 @@ class MockMutationObserver {
   }
 
   callback: MutationCallback;
+  element?: Node;
 
   observe = (target: Node, options?: MutationObserverInit) => {
+    this.element = target;
     trigger.add(target, this.callback);
     mockMutationObserverObserve(target, options);
   };
-  disconnect = () => mockMutationObserverDisconnect();
+  disconnect = () => {
+    if (this.element) trigger.delete(this.element);
+    mockMutationObserverDisconnect();
+  };
 }
 
 globalThis.MutationObserver = MockMutationObserver as any;
+
+beforeEach(() => {
+  window.document.documentElement.style.removeProperty('--test-color');
+  element.style.removeProperty('--test-color');
+  element.className = '';
+  trigger.clear();
+});
 
 targets.forEach((target) => {
   describe(`${target}`, () => {
@@ -66,7 +72,7 @@ targets.forEach((target) => {
       if (target) expect(result.current.ref).toBeUndefined();
     });
 
-    it('Should use css var on server side  ', () => {
+    it('Should use css var on server side', () => {
       const { result } = renderHookServer(() => {
         if (target) {
           return useCssVar(target, '--test-color', 'green') as unknown as {
@@ -202,30 +208,39 @@ targets.forEach((target) => {
     });
 
     it('Should handle target changes', () => {
-      const { rerender } = renderHook(
+      const nextElement = document.createElement('div');
+      nextElement.style.setProperty('--test-color', 'blue');
+      const { result, rerender } = renderHook(
         (target) => {
-          if (target) {
+          if (target)
             return useCssVar(target, '--test-color') as unknown as {
               ref: StateRef<HTMLDivElement>;
             } & UseCssVarReturn;
-          }
           return useCssVar('--test-color');
         },
-        {
-          initialProps: target
-        }
+        { initialProps: target }
       );
 
-      expect(mockMutationObserverObserve).toHaveBeenCalledTimes(1);
-      expect(mockMutationObserverDisconnect).not.toHaveBeenCalled();
+      if (!target) act(() => result.current.ref(element));
 
-      rerender({ current: document.getElementById('target') });
+      if (!target) act(() => result.current.ref(nextElement));
+      else rerender({ current: nextElement });
 
-      expect(mockMutationObserverObserve).toHaveBeenCalledTimes(2);
-      expect(mockMutationObserverDisconnect).toHaveBeenCalledTimes(1);
+      act(() => trigger.callback(nextElement));
+      expect(result.current.value).toBe('blue');
+
+      act(() => {
+        element.style.setProperty('--test-color', 'red');
+        trigger.callback(element);
+      });
+      expect(result.current.value).toBe('blue');
+
+      act(() => result.current.set('purple'));
+      expect(nextElement.style.getPropertyValue('--test-color')).toBe('purple');
+      expect(element.style.getPropertyValue('--test-color')).toBe('red');
     });
 
-    it('Should disconnect on unmount', () => {
+    it('Should cleanup on unmount', () => {
       const { result, unmount } = renderHook(() => {
         if (target) {
           return useCssVar(target, '--test-color', 'green') as unknown as {
@@ -239,13 +254,14 @@ targets.forEach((target) => {
 
       unmount();
 
-      if (!target)
-        // 🧊 important:
-        // Due to the default value and conditional rendering in RTL,
-        // the hook first renders with the default window target, and then when ref is added,
-        // another unmount occurs, resulting in 2 disconnects
-        expect(mockMutationObserverDisconnect).toHaveBeenCalledTimes(2);
-      else expect(mockMutationObserverDisconnect).toHaveBeenCalledOnce();
+      expect(mockMutationObserverDisconnect).toHaveBeenCalled();
+
+      const getComputedStyleSpy = vi.spyOn(window, 'getComputedStyle');
+      act(() => {
+        element.style.setProperty('--test-color', 'purple');
+        trigger.callback(element);
+      });
+      expect(getComputedStyleSpy).not.toHaveBeenCalled();
     });
   });
 });

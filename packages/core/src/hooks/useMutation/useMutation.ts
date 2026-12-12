@@ -57,7 +57,6 @@ export const useMutation = <Body, Data>(
   options?: UseMutationOptions<Data>
 ) => {
   const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
   const [error, setError] = useState<Error | null>(null);
@@ -78,7 +77,6 @@ export const useMutation = <Body, Data>(
         setIsSuccess(true);
         setIsLoading(false);
         setError(null);
-        setIsError(false);
         return response;
       })
       .catch((error: Error) => {
@@ -112,7 +110,6 @@ export const useMutation = <Body, Data>(
         setIsSuccess(false);
         setIsLoading(false);
         setError(error);
-        setIsError(true);
         if (!requestOptions?.onError) throw error;
         requestOptions?.onError?.(error);
       });
@@ -145,7 +142,7 @@ export const useMutation = <Body, Data>(
     mutate,
     mutateAsync,
     isLoading,
-    isError,
+    isError: !!error,
     isSuccess
   } as UseMutationReturn<Body, Data>;
 };

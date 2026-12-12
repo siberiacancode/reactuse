@@ -1,28 +1,28 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
 
 import { renderHookServer } from '@/tests';
-import { target } from '@/utils/helpers';
+import { isTarget, target } from '@/utils/helpers';
 
 import type { UseEventListenerReturn } from './useEventListener';
 
 import { useEventListener } from './useEventListener';
 
+const element = document.getElementById('target') as HTMLDivElement;
+
 const targets = [
   undefined,
   target('#target'),
-  target(document.getElementById('target')!),
-  target(() => document.getElementById('target')!),
-  { current: document.getElementById('target') },
-  Object.assign(() => {}, {
-    state: document.getElementById('target'),
-    current: document.getElementById('target')
-  })
+  target(element),
+  target(() => element),
+  { current: element },
+  Object.assign(() => {}, { state: element, current: element }),
+  target(window),
+  target(document)
 ];
 
-const element = document.getElementById('target') as HTMLDivElement;
-
 targets.forEach((target) => {
+  const eventTarget = target ? isTarget.getElement(target)! : element;
+
   describe(`${target}`, () => {
     it('Should use event listener', () => {
       const callback = vi.fn();
@@ -56,36 +56,73 @@ targets.forEach((target) => {
         return useEventListener('click', listener);
       });
 
-      if (!target) act(() => result.current(element));
-
       if (!target) expect(result.current).toBeTypeOf('function');
       if (target) expect(result.current).toBeUndefined();
+
+      act(() => eventTarget.dispatchEvent(new Event('click')));
+      expect(listener).not.toHaveBeenCalled();
     });
 
-    it('Should call listener when event is triggered', () => {
-      const listener = vi.fn();
+    it('Should use window when element is not resolved', () => {
+      if (target) return;
 
+      const listener = vi.fn();
+      const event = new Event('click');
+      const { result, unmount } = renderHook(() => useEventListener('click', listener));
+
+      act(() => window.dispatchEvent(event));
+      expect(listener).toHaveBeenCalledExactlyOnceWith(event);
+
+      act(() => result.current(element));
+      listener.mockClear();
+      act(() => window.dispatchEvent(event));
+      expect(listener).not.toHaveBeenCalled();
+      act(() => eventTarget.dispatchEvent(event));
+      expect(listener).toHaveBeenCalledExactlyOnceWith(event);
+
+      unmount();
+      listener.mockClear();
+      act(() => eventTarget.dispatchEvent(event));
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it('Should handle enabled option', () => {
+      const listener = vi.fn();
       const { result } = renderHook(() => {
         if (target)
-          return useEventListener(
-            target,
-            'click',
-            listener
-          ) as unknown as UseEventListenerReturn<HTMLDivElement>;
-        return useEventListener('click', listener);
+          return useEventListener(target, 'click', listener, {
+            enabled: false
+          }) as unknown as UseEventListenerReturn<HTMLDivElement>;
+        return useEventListener<HTMLDivElement>('click', listener, { enabled: false });
       });
 
       if (!target) act(() => result.current(element));
 
-      if (!target) expect(result.current).toBeTypeOf('function');
-      if (target) expect(result.current).toBeUndefined();
+      act(() => eventTarget.dispatchEvent(new Event('click')));
 
-      act(() => element.dispatchEvent(new Event('click')));
-
-      expect(listener).toHaveBeenCalled();
+      expect(listener).not.toHaveBeenCalled();
     });
 
-    it('Should call listener with target as receiver and event as argument', () => {
+    it('Should handle once option', () => {
+      const listener = vi.fn();
+      const { result } = renderHook(() => {
+        if (target)
+          return useEventListener(target, 'click', listener, {
+            once: true
+          }) as unknown as UseEventListenerReturn<HTMLDivElement>;
+        return useEventListener<HTMLDivElement>('click', listener, { once: true });
+      });
+
+      if (!target) act(() => result.current(element));
+
+      act(() => {
+        eventTarget.dispatchEvent(new Event('click'));
+        eventTarget.dispatchEvent(new Event('click'));
+      });
+      expect(listener).toHaveBeenCalledOnce();
+    });
+
+    it('Should call listener when event is triggered', () => {
       const listener = vi.fn();
       const event = new Event('click');
 
@@ -101,16 +138,15 @@ targets.forEach((target) => {
 
       if (!target) act(() => result.current(element));
 
-      act(() => element.dispatchEvent(event));
+      act(() => eventTarget.dispatchEvent(event));
 
       expect(listener).toHaveBeenCalledOnce();
       expect(listener).toHaveBeenCalledWith(event);
     });
 
     it('Should use latest listener', () => {
-      const initialListener = vi.fn();
       const listener = vi.fn();
-
+      const nextListener = vi.fn();
       const { result, rerender } = renderHook(
         (listener) => {
           if (target)
@@ -121,44 +157,74 @@ targets.forEach((target) => {
             ) as unknown as UseEventListenerReturn<HTMLDivElement>;
           return useEventListener<HTMLDivElement>('click', listener);
         },
-        { initialProps: initialListener }
+        { initialProps: listener }
       );
 
       if (!target) act(() => result.current(element));
 
-      rerender(listener);
+      rerender(nextListener);
+      const event = new Event('click');
+      act(() => eventTarget.dispatchEvent(event));
 
-      act(() => element.dispatchEvent(new Event('click')));
-
-      expect(initialListener).not.toHaveBeenCalled();
-      expect(listener).toHaveBeenCalledOnce();
+      expect(listener).not.toHaveBeenCalled();
+      expect(nextListener).toHaveBeenCalledExactlyOnceWith(event);
     });
 
-    it('Should handle enabled option', () => {
+    it('Should handle event changes', () => {
       const listener = vi.fn();
-
-      const { result } = renderHook(() => {
-        if (target)
-          return useEventListener(target, 'click', listener, {
-            enabled: false
-          }) as unknown as UseEventListenerReturn<HTMLDivElement>;
-        return useEventListener('click', listener, { enabled: false });
-      });
+      const { result, rerender } = renderHook(
+        ({ event }) => {
+          if (target)
+            return useEventListener(
+              target,
+              event,
+              listener
+            ) as unknown as UseEventListenerReturn<HTMLDivElement>;
+          return useEventListener<HTMLDivElement>(event, listener);
+        },
+        { initialProps: { event: 'click' as keyof HTMLElementEventMap } }
+      );
 
       if (!target) act(() => result.current(element));
 
-      if (!target) expect(result.current).toBeTypeOf('function');
-      if (target) expect(result.current).toBeUndefined();
-
-      act(() => element.dispatchEvent(new Event('click')));
-
+      rerender({ event: 'keydown' });
+      act(() => eventTarget.dispatchEvent(new Event('click')));
       expect(listener).not.toHaveBeenCalled();
+
+      const event = new KeyboardEvent('keydown');
+      act(() => eventTarget.dispatchEvent(event));
+      expect(listener).toHaveBeenCalledExactlyOnceWith(event);
+    });
+
+    it('Should handle enabled changes', () => {
+      const listener = vi.fn();
+      const { result, rerender } = renderHook(
+        ({ enabled }) => {
+          if (target)
+            return useEventListener(target, 'click', listener, {
+              enabled
+            }) as unknown as UseEventListenerReturn<HTMLDivElement>;
+          return useEventListener<HTMLDivElement>('click', listener, { enabled });
+        },
+        { initialProps: { enabled: false } }
+      );
+
+      if (!target) act(() => result.current(element));
+
+      act(() => eventTarget.dispatchEvent(new Event('click')));
+      expect(listener).not.toHaveBeenCalled();
+
+      rerender({ enabled: true });
+      act(() => eventTarget.dispatchEvent(new Event('click')));
+      expect(listener).toHaveBeenCalledOnce();
+
+      rerender({ enabled: false });
+      act(() => eventTarget.dispatchEvent(new Event('click')));
+      expect(listener).toHaveBeenCalledOnce();
     });
 
     it('Should handle target changes', () => {
       const listener = vi.fn();
-      const addEventListenerSpy = vi.spyOn(element, 'addEventListener');
-      const removeEventListenerSpy = vi.spyOn(element, 'removeEventListener');
 
       const { result, rerender } = renderHook(
         (target) => {
@@ -175,19 +241,20 @@ targets.forEach((target) => {
 
       if (!target) act(() => result.current(element));
 
-      expect(addEventListenerSpy).toHaveBeenCalledOnce();
-      expect(removeEventListenerSpy).not.toHaveBeenCalled();
+      const nextElement = document.createElement('div');
+      if (!target) act(() => result.current(nextElement));
+      else rerender({ current: nextElement });
 
-      rerender({ current: document.getElementById('target') });
+      act(() => eventTarget.dispatchEvent(new Event('click')));
+      expect(listener).not.toHaveBeenCalled();
 
-      expect(addEventListenerSpy).toHaveBeenCalledTimes(2);
-      expect(removeEventListenerSpy).toHaveBeenCalledOnce();
+      const event = new Event('click');
+      act(() => nextElement.dispatchEvent(event));
+      expect(listener).toHaveBeenCalledExactlyOnceWith(event);
     });
 
-    it('Should disconnect observer on unmount', () => {
+    it('Should cleanup on unmount', () => {
       const listener = vi.fn();
-      const addEventListenerSpy = vi.spyOn(element, 'addEventListener');
-      const removeEventListenerSpy = vi.spyOn(element, 'removeEventListener');
 
       const { result, unmount } = renderHook(() => {
         if (target)
@@ -203,8 +270,9 @@ targets.forEach((target) => {
 
       unmount();
 
-      expect(addEventListenerSpy).toHaveBeenCalledOnce();
-      expect(removeEventListenerSpy).toHaveBeenCalledOnce();
+      act(() => eventTarget.dispatchEvent(new Event('click')));
+
+      expect(listener).not.toHaveBeenCalled();
     });
   });
 });

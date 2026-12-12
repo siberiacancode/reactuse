@@ -30,8 +30,6 @@ beforeEach(() => {
   });
 });
 
-afterEach(vi.unstubAllGlobals);
-
 it('Should create WebMCP', () => {
   const webMCP = createWebMCP();
 

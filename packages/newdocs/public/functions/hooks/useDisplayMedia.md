@@ -6,7 +6,7 @@ usage: low
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1783064047000
+lastModifiedTime: 1797007083000
 ---
 
 # useDisplayMedia
@@ -252,7 +252,8 @@ export const useDisplayMedia = ((...params: any[]) => {
   const options = (params[1] ? params[1] : params[0]) as UseDisplayMediaOptions | undefined;
   const immediately = options?.immediately ?? false;
 
-  const [active, setActive] = useState(false);
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const active = !!stream;
 
   const elementRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream>(null);
@@ -273,6 +274,7 @@ export const useDisplayMedia = ((...params: any[]) => {
       track.stop();
     });
     streamRef.current = null;
+    setStream(null);
   };
 
   const stop = () => {
@@ -280,7 +282,6 @@ export const useDisplayMedia = ((...params: any[]) => {
 
     const stream = streamRef.current;
 
-    setActive(false);
     optionsRef.current?.onStop?.(stream);
     cleanup();
   };
@@ -298,7 +299,7 @@ export const useDisplayMedia = ((...params: any[]) => {
       audio: constraintsRef.current.audio
     });
 
-    setActive(true);
+    setStream(displayMedia);
     streamRef.current = displayMedia;
     elementRef.current.srcObject = displayMedia;
     optionsRef.current?.onStart?.(displayMedia);
@@ -327,7 +328,7 @@ export const useDisplayMedia = ((...params: any[]) => {
 
   if (target)
     return {
-      stream: streamRef.current,
+      stream,
       active,
       supported,
       start,
@@ -335,7 +336,7 @@ export const useDisplayMedia = ((...params: any[]) => {
     };
 
   return {
-    stream: streamRef.current,
+    stream,
     active,
     supported,
     start,

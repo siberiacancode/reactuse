@@ -32,7 +32,6 @@ const mockResizeObserver = class ResizeObserver {
 };
 
 beforeEach(() => vi.stubGlobal('ResizeObserver', mockResizeObserver));
-afterEach(vi.unstubAllGlobals);
 
 const targets = [
   undefined,

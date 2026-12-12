@@ -17,13 +17,18 @@ class MockMutationObserver {
   }
 
   callback: MutationCallback;
+  element?: Node;
 
   observe = (target: Node, options?: MutationObserverInit) => {
+    this.element = target;
     trigger.add(target, this.callback);
     mockMutationObserverObserve(target, options);
   };
 
-  disconnect = () => mockMutationObserverDisconnect();
+  disconnect = () => {
+    if (this.element) trigger.delete(this.element);
+    mockMutationObserverDisconnect();
+  };
 }
 
 globalThis.MutationObserver = MockMutationObserver as any;
@@ -94,52 +99,7 @@ targets.forEach((target) => {
       expect(addEventListenerSpy).not.toHaveBeenCalledWith('touchmove', expect.any(Function));
     });
 
-    it('Should auto scroll when content changes', () => {
-      const { result } = renderHook(() => {
-        if (target) return useAutoScroll(target) as unknown as StateRef<HTMLElement>;
-        return useAutoScroll<HTMLElement>();
-      });
-
-      if (!target) act(() => result.current(element));
-
-      expect(mockMutationObserverObserve).toHaveBeenCalledWith(element, {
-        childList: true,
-        subtree: true,
-        characterData: true
-      });
-
-      act(() => trigger.callback(element));
-
-      expect(element.scrollTo).toHaveBeenCalledWith({ top: 1000 });
-    });
-
-    it('Should handle enabled changes', () => {
-      const { result, rerender } = renderHook(
-        (enabled) => {
-          if (target)
-            return useAutoScroll(target, {
-              enabled
-            }) as unknown as StateRef<HTMLElement>;
-          return useAutoScroll<HTMLElement>({ enabled });
-        },
-        { initialProps: false }
-      );
-
-      if (!target) act(() => result.current(element));
-
-      expect(mockMutationObserverObserve).not.toHaveBeenCalled();
-
-      rerender(true);
-
-      expect(mockMutationObserverObserve).toHaveBeenCalledOnce();
-      expect(mockMutationObserverDisconnect).not.toHaveBeenCalled();
-
-      rerender(false);
-
-      expect(mockMutationObserverDisconnect).toHaveBeenCalledOnce();
-    });
-
-    it('Should respect force option', () => {
+    it('Should handle force option', () => {
       const { result, rerender } = renderHook(
         (force) => {
           if (target)
@@ -216,6 +176,25 @@ targets.forEach((target) => {
       act(() => trigger.callback(element));
 
       expect(element.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('Should auto scroll when content changes', () => {
+      const { result } = renderHook(() => {
+        if (target) return useAutoScroll(target) as unknown as StateRef<HTMLElement>;
+        return useAutoScroll<HTMLElement>();
+      });
+
+      if (!target) act(() => result.current(element));
+
+      expect(mockMutationObserverObserve).toHaveBeenCalledWith(element, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+
+      act(() => trigger.callback(element));
+
+      expect(element.scrollTo).toHaveBeenCalledWith({ top: 1000 });
     });
 
     it('Should handle auto scroll on manual scroll up', () => {
@@ -333,7 +312,33 @@ targets.forEach((target) => {
       expect(element.scrollTo).toHaveBeenCalledWith({ top: 1000 });
     });
 
-    it('Should recreate effect', () => {
+    it('Should handle enabled changes', () => {
+      const { result, rerender } = renderHook(
+        (enabled) => {
+          if (target)
+            return useAutoScroll(target, {
+              enabled
+            }) as unknown as StateRef<HTMLElement>;
+          return useAutoScroll<HTMLElement>({ enabled });
+        },
+        { initialProps: false }
+      );
+
+      if (!target) act(() => result.current(element));
+
+      expect(mockMutationObserverObserve).not.toHaveBeenCalled();
+
+      rerender(true);
+
+      expect(mockMutationObserverObserve).toHaveBeenCalledOnce();
+      expect(mockMutationObserverDisconnect).not.toHaveBeenCalled();
+
+      rerender(false);
+
+      expect(mockMutationObserverDisconnect).toHaveBeenCalledOnce();
+    });
+
+    it('Should handle target changes', () => {
       const nextElement = document.createElement('div');
       nextElement.scrollTo = vi.fn();
       Object.defineProperty(nextElement, 'scrollHeight', { value: 500 });
@@ -349,7 +354,11 @@ targets.forEach((target) => {
 
       expect(mockMutationObserverObserve).toHaveBeenCalledTimes(1);
 
-      rerender({ current: nextElement });
+      if (!target) act(() => result.current(nextElement));
+      else rerender({ current: nextElement });
+
+      act(() => trigger.callback(element));
+      expect(element.scrollTo).not.toHaveBeenCalled();
 
       act(() => trigger.callback(nextElement));
       expect(nextElement.scrollTo).toHaveBeenCalledWith({ top: 500 });
@@ -357,23 +366,29 @@ targets.forEach((target) => {
       expect(mockMutationObserverObserve).toHaveBeenCalledTimes(2);
       expect(mockMutationObserverDisconnect).toHaveBeenCalledTimes(1);
     });
-  });
 
-  it('Should cleanup on unmount', () => {
-    const removeEventListenerSpy = vi.spyOn(element, 'removeEventListener');
+    it('Should cleanup on unmount', () => {
+      const removeEventListenerSpy = vi.spyOn(element, 'removeEventListener');
 
-    const { result, unmount } = renderHook(() => {
-      if (target) return useAutoScroll(target) as unknown as StateRef<HTMLElement>;
-      return useAutoScroll<HTMLElement>();
+      const { result, unmount } = renderHook(() => {
+        if (target) return useAutoScroll(target) as unknown as StateRef<HTMLElement>;
+        return useAutoScroll<HTMLElement>();
+      });
+
+      if (!target) act(() => result.current(element));
+
+      unmount();
+
+      expect(mockMutationObserverDisconnect).toHaveBeenCalled();
+      expect(removeEventListenerSpy).toHaveBeenCalledWith('wheel', expect.any(Function));
+      expect(removeEventListenerSpy).toHaveBeenCalledWith('touchstart', expect.any(Function));
+      expect(removeEventListenerSpy).toHaveBeenCalledWith('touchmove', expect.any(Function));
+
+      act(() => {
+        element.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 }));
+        trigger.callback(element);
+      });
+      expect(element.scrollTo).not.toHaveBeenCalled();
     });
-
-    if (!target) act(() => result.current(element));
-
-    unmount();
-
-    expect(mockMutationObserverDisconnect).toHaveBeenCalled();
-    expect(removeEventListenerSpy).toHaveBeenCalledWith('wheel', expect.any(Function));
-    expect(removeEventListenerSpy).toHaveBeenCalledWith('touchstart', expect.any(Function));
-    expect(removeEventListenerSpy).toHaveBeenCalledWith('touchmove', expect.any(Function));
   });
 });

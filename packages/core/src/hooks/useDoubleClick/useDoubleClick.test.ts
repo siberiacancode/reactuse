@@ -69,7 +69,7 @@ targets.forEach((target) => {
       expect(callback).not.toHaveBeenCalled();
     });
 
-    it('Should respect custom threshold', () => {
+    it('Should handle threshold option', () => {
       const callback = vi.fn();
       const onSingleClick = vi.fn();
       const { result } = renderHook(() => {
@@ -241,7 +241,7 @@ targets.forEach((target) => {
       expect(onSingleClick).toHaveBeenCalledOnce();
     });
 
-    it('Should use latest threshold', () => {
+    it('Should handle threshold changes', () => {
       const callback = vi.fn();
       const onSingleClick = vi.fn();
       const { result, rerender } = renderHook(

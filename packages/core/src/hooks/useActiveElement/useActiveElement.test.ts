@@ -19,13 +19,18 @@ class MockMutationObserver {
   }
 
   callback: MutationCallback;
+  element?: Element;
 
   observe = (element: Element, options?: MutationObserverInit) => {
+    this.element = element;
     trigger.add(element, this.callback);
     mockMutationObserverObserve(element, options);
   };
 
-  disconnect = () => mockMutationObserverDisconnect();
+  disconnect = () => {
+    if (this.element) trigger.delete(this.element);
+    mockMutationObserverDisconnect();
+  };
 }
 
 globalThis.MutationObserver = MockMutationObserver as any;
@@ -275,23 +280,38 @@ targets.forEach((target) => {
     });
 
     it('Should handle target changes', () => {
-      const { rerender } = renderHook(
+      const nextElement = document.createElement('div');
+      nextElement.tabIndex = 0;
+      document.body.appendChild(nextElement);
+      const { result, rerender } = renderHook(
         (target) => {
           if (target)
             return useActiveElement(target) as unknown as {
               ref: StateRef<HTMLDivElement>;
+              value: UseActiveElementReturn;
             };
           return useActiveElement<HTMLDivElement>();
         },
         { initialProps: target }
       );
 
-      expect(mockMutationObserverObserve).toHaveBeenCalledTimes(1);
+      if (!target) act(() => result.current.ref(element));
 
-      rerender({ current: document.getElementById('target') });
+      if (!target) act(() => result.current.ref(nextElement));
+      else rerender({ current: nextElement });
 
-      expect(mockMutationObserverObserve).toHaveBeenCalledTimes(2);
-      expect(mockMutationObserverDisconnect).toHaveBeenCalledTimes(1);
+      act(() => element.dispatchEvent(new FocusEvent('focus')));
+      expect(result.current.value).toBeNull();
+
+      act(() => nextElement.focus());
+      expect(result.current.value).toBe(nextElement);
+      expect(mockMutationObserverObserve).toHaveBeenLastCalledWith(nextElement, {
+        childList: true,
+        subtree: true
+      });
+      expect(trigger.get(element)).toBeUndefined();
+
+      nextElement.remove();
     });
 
     it('Should cleanup on unmount', () => {
@@ -313,6 +333,14 @@ targets.forEach((target) => {
       expect(mockMutationObserverDisconnect).toHaveBeenCalled();
       expect(removeEventListenerSpy).toHaveBeenCalledWith('focus', expect.any(Function), true);
       expect(removeEventListenerSpy).toHaveBeenCalledWith('blur', expect.any(Function), true);
+
+      const activeElementSpy = vi.spyOn(document, 'activeElement', 'get');
+      act(() => {
+        element.dispatchEvent(new FocusEvent('focus'));
+        element.dispatchEvent(new FocusEvent('blur'));
+      });
+      expect(activeElementSpy).not.toHaveBeenCalled();
+      expect(trigger.get(element)).toBeUndefined();
     });
   });
 });

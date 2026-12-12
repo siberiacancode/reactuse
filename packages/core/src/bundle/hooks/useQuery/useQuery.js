@@ -29,7 +29,6 @@ export const useQuery = (callback, options) => {
   const alreadyRequestedRef = useRef(false);
   const [isFetching, setIsFetching] = useState(enabled);
   const [isLoading, setIsLoading] = useState(enabled);
-  const [isError, setIsError] = useState(false);
   const [isRefetching, setIsRefetching] = useState(false);
   const [isSuccess, setIsSuccess] = useState(!!options?.placeholderData);
   const [error, setError] = useState(undefined);
@@ -59,7 +58,6 @@ export const useQuery = (callback, options) => {
         setData(data);
         setIsSuccess(true);
         setError(undefined);
-        setIsError(false);
         setIsFetching(false);
         if (action === 'init') setIsLoading(false);
         if (action === 'refetch') setIsRefetching(false);
@@ -84,7 +82,6 @@ export const useQuery = (callback, options) => {
         setData(undefined);
         setIsSuccess(false);
         setError(error);
-        setIsError(true);
         setIsFetching(false);
         if (action === 'init') setIsLoading(false);
         if (action === 'refetch') setIsRefetching(false);
@@ -129,7 +126,7 @@ export const useQuery = (callback, options) => {
     refetch,
     isFetching,
     isLoading,
-    isError,
+    isError: !!error,
     isSuccess,
     isRefetching,
     fetch

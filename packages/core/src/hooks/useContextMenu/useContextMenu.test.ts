@@ -111,6 +111,58 @@ targets.forEach((target) => {
       expect(onOpen).not.toHaveBeenCalled();
     });
 
+    it('Should handle delay option', () => {
+      const { result } = renderHook(() => {
+        if (target)
+          return useContextMenu(target, {
+            delay: 1000
+          }) as UseContextMenuReturn & {
+            ref: StateRef<HTMLDivElement>;
+          };
+        return useContextMenu<HTMLDivElement>({
+          delay: 1000
+        });
+      });
+
+      if (!target) act(() => result.current.ref(element));
+
+      act(() => element.dispatchEvent(createTouchEvent('touchstart', { x: 10, y: 20 })));
+      act(() => vi.advanceTimersByTime(999));
+
+      expect(result.current.opened).toBeFalsy();
+
+      act(() => vi.advanceTimersByTime(1));
+
+      expect(result.current.opened).toBeTruthy();
+    });
+
+    it('Should handle enabled option', () => {
+      const onOpen = vi.fn();
+      const addEventListenerSpy = vi.spyOn(element, 'addEventListener');
+
+      const { result } = renderHook(() => {
+        if (target)
+          return useContextMenu(target, {
+            enabled: false,
+            onOpen
+          }) as UseContextMenuReturn & {
+            ref: StateRef<HTMLDivElement>;
+          };
+        return useContextMenu<HTMLDivElement>({
+          enabled: false,
+          onOpen
+        });
+      });
+
+      if (!target) act(() => result.current.ref(element));
+
+      act(() => element.dispatchEvent(new MouseEvent('contextmenu')));
+
+      expect(addEventListenerSpy).not.toHaveBeenCalled();
+      expect(result.current.opened).toBeFalsy();
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
     it('Should open context menu on context menu event', () => {
       const { result } = renderHook(() => {
         if (target)
@@ -223,31 +275,6 @@ targets.forEach((target) => {
       expect(onOpen).toHaveBeenCalledWith({ x: 125, y: 250 }, event);
     });
 
-    it('Should respect custom delay', () => {
-      const { result } = renderHook(() => {
-        if (target)
-          return useContextMenu(target, {
-            delay: 1000
-          }) as UseContextMenuReturn & {
-            ref: StateRef<HTMLDivElement>;
-          };
-        return useContextMenu<HTMLDivElement>({
-          delay: 1000
-        });
-      });
-
-      if (!target) act(() => result.current.ref(element));
-
-      act(() => element.dispatchEvent(createTouchEvent('touchstart', { x: 10, y: 20 })));
-      act(() => vi.advanceTimersByTime(999));
-
-      expect(result.current.opened).toBeFalsy();
-
-      act(() => vi.advanceTimersByTime(1));
-
-      expect(result.current.opened).toBeTruthy();
-    });
-
     it('Should cancel open on touch end', () => {
       const onEnd = vi.fn();
       const onOpen = vi.fn();
@@ -298,95 +325,6 @@ targets.forEach((target) => {
       expect(result.current.opened).toBeFalsy();
       expect(result.current.position).toBeUndefined();
       expect(onClose).toHaveBeenCalledOnce();
-    });
-
-    it('Should handle enabled option', () => {
-      const onOpen = vi.fn();
-      const addEventListenerSpy = vi.spyOn(element, 'addEventListener');
-
-      const { result } = renderHook(() => {
-        if (target)
-          return useContextMenu(target, {
-            enabled: false,
-            onOpen
-          }) as UseContextMenuReturn & {
-            ref: StateRef<HTMLDivElement>;
-          };
-        return useContextMenu<HTMLDivElement>({
-          enabled: false,
-          onOpen
-        });
-      });
-
-      if (!target) act(() => result.current.ref(element));
-
-      act(() => element.dispatchEvent(new MouseEvent('contextmenu')));
-
-      expect(addEventListenerSpy).not.toHaveBeenCalled();
-      expect(result.current.opened).toBeFalsy();
-      expect(onOpen).not.toHaveBeenCalled();
-    });
-
-    it('Should handle enabled changes', () => {
-      const onOpen = vi.fn();
-      const { result, rerender } = renderHook(
-        (enabled) => {
-          if (target)
-            return useContextMenu(target, { enabled, onOpen }) as UseContextMenuReturn & {
-              ref: StateRef<HTMLDivElement>;
-            };
-          return useContextMenu<HTMLDivElement>({ enabled, onOpen });
-        },
-        {
-          initialProps: false
-        }
-      );
-
-      if (!target) act(() => result.current.ref(element));
-
-      act(() => element.dispatchEvent(new MouseEvent('contextmenu')));
-      expect(result.current.opened).toBeFalsy();
-      expect(onOpen).not.toHaveBeenCalled();
-
-      rerender(true);
-      act(() => element.dispatchEvent(new MouseEvent('contextmenu', { clientX: 30, clientY: 40 })));
-      expect(result.current.opened).toBeTruthy();
-      expect(result.current.position).toEqual({ x: 30, y: 40 });
-      expect(onOpen).toHaveBeenCalledOnce();
-
-      act(() => result.current.close());
-      act(() => element.dispatchEvent(createTouchEvent('touchstart', { x: 10, y: 20 })));
-      rerender(false);
-      act(() => vi.advanceTimersByTime(DEFAULT_DELAY));
-      act(() => element.dispatchEvent(new MouseEvent('contextmenu')));
-      expect(result.current.opened).toBeFalsy();
-      expect(result.current.position).toBeUndefined();
-      expect(onOpen).toHaveBeenCalledOnce();
-    });
-
-    it('Should use latest callback', () => {
-      const initialCallback = vi.fn();
-      const callback = vi.fn();
-      const { result, rerender } = renderHook(
-        (callback) => {
-          if (target)
-            return useContextMenu(target, callback) as UseContextMenuReturn & {
-              ref: StateRef<HTMLDivElement>;
-            };
-          return useContextMenu<HTMLDivElement>(callback);
-        },
-        {
-          initialProps: initialCallback
-        }
-      );
-
-      if (!target) act(() => result.current.ref(element));
-
-      rerender(callback);
-      act(() => element.dispatchEvent(new MouseEvent('contextmenu')));
-
-      expect(initialCallback).not.toHaveBeenCalled();
-      expect(callback).toHaveBeenCalledOnce();
     });
 
     it('Should ignore touch start without an active touch', () => {
@@ -455,6 +393,68 @@ targets.forEach((target) => {
       expect(onOpen).not.toHaveBeenCalled();
     });
 
+    it('Should use latest callback', () => {
+      const initialCallback = vi.fn();
+      const callback = vi.fn();
+      const { result, rerender } = renderHook(
+        (callback) => {
+          if (target)
+            return useContextMenu(target, callback) as UseContextMenuReturn & {
+              ref: StateRef<HTMLDivElement>;
+            };
+          return useContextMenu<HTMLDivElement>(callback);
+        },
+        {
+          initialProps: initialCallback
+        }
+      );
+
+      if (!target) act(() => result.current.ref(element));
+
+      rerender(callback);
+      act(() => element.dispatchEvent(new MouseEvent('contextmenu')));
+
+      expect(initialCallback).not.toHaveBeenCalled();
+      expect(callback).toHaveBeenCalledOnce();
+    });
+
+    it('Should handle enabled changes', () => {
+      const onOpen = vi.fn();
+      const { result, rerender } = renderHook(
+        (enabled) => {
+          if (target)
+            return useContextMenu(target, { enabled, onOpen }) as UseContextMenuReturn & {
+              ref: StateRef<HTMLDivElement>;
+            };
+          return useContextMenu<HTMLDivElement>({ enabled, onOpen });
+        },
+        {
+          initialProps: false
+        }
+      );
+
+      if (!target) act(() => result.current.ref(element));
+
+      act(() => element.dispatchEvent(new MouseEvent('contextmenu')));
+      expect(result.current.opened).toBeFalsy();
+      expect(onOpen).not.toHaveBeenCalled();
+
+      rerender(true);
+      act(() => element.dispatchEvent(new MouseEvent('contextmenu', { clientX: 30, clientY: 40 })));
+      expect(result.current.opened).toBeTruthy();
+      expect(result.current.position).toEqual({ x: 30, y: 40 });
+      expect(onOpen).toHaveBeenCalledOnce();
+
+      act(() => result.current.close());
+      act(() => element.dispatchEvent(createTouchEvent('touchstart', { x: 10, y: 20 })));
+      rerender(false);
+      act(() => vi.advanceTimersByTime(DEFAULT_DELAY));
+      act(() => element.dispatchEvent(new MouseEvent('contextmenu')));
+      expect(result.current.opened).toBeFalsy();
+      expect(result.current.position).toBeUndefined();
+      expect(onOpen).toHaveBeenCalledOnce();
+    });
+
     it('Should handle target changes', () => {
       const nextElement = document.createElement('div');
       const onOpen = vi.fn();
@@ -472,7 +472,8 @@ targets.forEach((target) => {
       if (!target) act(() => result.current.ref(element));
       act(() => element.dispatchEvent(createTouchEvent('touchstart', { x: 10, y: 20 })));
 
-      rerender({ current: nextElement });
+      if (!target) act(() => result.current.ref(nextElement));
+      else rerender({ current: nextElement });
       act(() => vi.advanceTimersByTime(DEFAULT_DELAY));
       act(() => element.dispatchEvent(new MouseEvent('contextmenu')));
       expect(result.current.opened).toBeFalsy();

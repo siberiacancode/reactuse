@@ -258,7 +258,7 @@ interface UseEventSourceReturn<Data = any> {
  * @returns {UseEventSourceReturn<Data>} The EventSource state and controls
  *
  * @example
- * const { instance, data, connecting, opened, isError, close, open } = useEventSource('url', ['message']);
+ * const { instance, data, isConnecting, opened, isError, close, open } = useEventSource('url', ['message']);
  */
 export const useEventSource = <QueryData = any, Data = QueryData>(
   url: string | URL,
@@ -267,24 +267,26 @@ export const useEventSource = <QueryData = any, Data = QueryData>(
 ): UseEventSourceReturn<Data> => {
   const [isConnecting, setIsConnecting] = useState(false);
   const [opened, setOpened] = useState(false);
-  const [isError, setIsError] = useState(false);
 
-  const retryCountRef = useRef(options?.retry ? getRetry(options.retry) : 0);
+  const retryCountRef = useRef(options.retry ? getRetry(options.retry) : 0);
   const [error, setError] = useState<Event | undefined>(undefined);
-  const [data, setData] = useState<Data | undefined>(options?.placeholderData);
+  const [data, setData] = useState<Data | undefined>(options.placeholderData);
 
+  const [eventSource, setEventSource] = useState<EventSource>();
   const eventSourceRef = useRef<EventSource>(undefined);
+  const retryTimeoutIdRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const immediately = options.immediately ?? true;
 
   const onEventRef = useRef((event: Event & { data?: Data }) => setData(event.data));
 
   const close = () => {
+    clearTimeout(retryTimeoutIdRef.current);
     if (!eventSourceRef.current) return;
 
     setOpened(false);
     setIsConnecting(false);
-    setIsError(false);
+    setError(undefined);
 
     events.forEach((eventName) =>
       eventSourceRef.current!.removeEventListener(eventName, onEventRef.current)
@@ -292,6 +294,7 @@ export const useEventSource = <QueryData = any, Data = QueryData>(
 
     eventSourceRef.current.close();
     eventSourceRef.current = undefined;
+    setEventSource(undefined);
   };
 
   const open = () => {
@@ -301,6 +304,7 @@ export const useEventSource = <QueryData = any, Data = QueryData>(
       withCredentials: options.withCredentials ?? false
     });
     eventSourceRef.current = eventSource;
+    setEventSource(eventSource);
 
     setIsConnecting(true);
 
@@ -308,60 +312,57 @@ export const useEventSource = <QueryData = any, Data = QueryData>(
       setOpened(true);
       setIsConnecting(false);
       setError(undefined);
-      options?.onOpen?.();
+      options.onOpen?.();
     };
 
     eventSource.onerror = (event) => {
       setOpened(false);
       setIsConnecting(false);
-      setIsError(true);
       setError(event);
-      options?.onError?.(event);
+      options.onError?.(event);
 
       if (retryCountRef.current > 0) {
         retryCountRef.current -= 1;
 
         const retryDelay =
-          typeof options?.retryDelay === 'function'
-            ? options?.retryDelay(retryCountRef.current, event)
-            : options?.retryDelay;
+          typeof options.retryDelay === 'function'
+            ? options.retryDelay(retryCountRef.current, event)
+            : options.retryDelay;
 
         if (retryDelay) {
-          setTimeout(open, retryDelay);
+          retryTimeoutIdRef.current = setTimeout(open, retryDelay);
           return;
         }
 
         return open();
       }
 
-      retryCountRef.current = options?.retry ? getRetry(options.retry) : 0;
+      retryCountRef.current = options.retry ? getRetry(options.retry) : 0;
     };
 
     eventSource.onmessage = (event) => {
-      const data = options?.select ? options?.select(event.data) : event.data;
+      const data = options.select ? options.select(event.data) : event.data;
       setData(data);
-      options?.onMessage?.(event);
+      options.onMessage?.(event);
     };
 
     events.forEach((eventName) => eventSource.addEventListener(eventName, onEventRef.current));
   };
 
   useEffect(() => {
-    if (!immediately) return;
-
-    open();
+    if (immediately) open();
     return () => {
       close();
     };
   }, [immediately]);
 
   return {
-    instance: eventSourceRef.current,
+    instance: eventSource,
     data,
     error,
     isConnecting,
     opened,
-    isError,
+    isError: !!error,
     close,
     open
   };
@@ -373,7 +374,9 @@ Update the import paths to match your project setup.
 ## Usage
 
 ```tsx
-const { instance, data, connecting, opened, isError, close, open } = useEventSource('url', ['message']);
+const { instance, data, isConnecting, opened, isError, close, open } = useEventSource('url', [
+  'message'
+]);
 ```
 
 ## Type Declarations
@@ -422,11 +425,11 @@ interface UseEventSourceReturn<Data = any> {
 
 ### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| url | `string \| URL` | - | The URL of the EventSource |
-| events | `string[]` | [] | List of events to listen to |
-| options | `UseEventSourceOptions` | {} | Configuration options |
+| Name    | Type                    | Default | Note                        |
+| ------- | ----------------------- | ------- | --------------------------- |
+| url     | `string \| URL`         | -       | The URL of the EventSource  |
+| events  | `string[]`              | []      | List of events to listen to |
+| options | `UseEventSourceOptions` | {}      | Configuration options       |
 
 ### Returns
 
