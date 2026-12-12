@@ -6,7 +6,7 @@ usage: low
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1779453247000
+lastModifiedTime: 1797092314000
 ---
 
 # useDocumentTitle
@@ -176,12 +176,7 @@ export function useDocumentTitle(
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
-      setValue((prevValue) => {
-        if (document && document.title !== prevValue) {
-          return document.title;
-        }
-        return prevValue;
-      });
+      setValue(document.title);
     });
 
     observer.observe(document.head.querySelector('title')!, {
@@ -233,10 +228,10 @@ export interface UseDocumentTitleReturn {
 
 ### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| initialValue | `string` | - | The initial title. If not provided, the current document title will be used |
-| options.restore | `boolean` | - | Restore the previous title on unmount |
+| Name            | Type      | Default | Note                                                                        |
+| --------------- | --------- | ------- | --------------------------------------------------------------------------- |
+| initialValue    | `string`  | -       | The initial title. If not provided, the current document title will be used |
+| options.restore | `boolean` | -       | Restore the previous title on unmount                                       |
 
 ### Returns
 

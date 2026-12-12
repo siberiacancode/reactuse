@@ -6,7 +6,7 @@ usage: medium
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1773233253000
+lastModifiedTime: 1797092314000
 ---
 
 # useDropZone
@@ -306,9 +306,8 @@ export const useDropZone = ((...params: any[]) => {
 
   const dataTypes = options.dataTypes;
 
-  const getFiles = (event: DragEvent) => {
-    if (!event.dataTransfer) return null;
-    const list = [...event.dataTransfer.files];
+  const getFiles = (files: FileList) => {
+    const list = [...files];
     if (options.multiple) return list;
     if (!list.length) return null;
     return [list[0]];
@@ -350,7 +349,7 @@ export const useDropZone = ((...params: any[]) => {
       event.preventDefault();
       event.dataTransfer.dropEffect = 'copy';
 
-      const currentFiles = getFiles(event);
+      const currentFiles = getFiles(event.dataTransfer.files);
 
       if (event.type === 'drop') {
         counterRef.current = 0;
@@ -471,15 +470,15 @@ export interface UseDropZone {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| target | `Target` | - | The target element drop zone's |
-| options.dataTypes | `DataTypes` | - | The data types |
-| options.multiple | `boolean` | - | The multiple mode |
-| options.onDrop | `(files: File[] \| null, event: DragEvent) => void` | - | The on drop callback function |
-| options.onEnter | `(event: DragEvent) => void` | - | The on enter callback function |
-| options.onLeave | `(event: DragEvent) => void` | - | The on leave callback function |
-| options.onOver | `(event: DragEvent) => void` | - | The on over callback function |
+| Name              | Type                                                | Default | Note                           |
+| ----------------- | --------------------------------------------------- | ------- | ------------------------------ |
+| target            | `Target`                                            | -       | The target element drop zone's |
+| options.dataTypes | `DataTypes`                                         | -       | The data types                 |
+| options.multiple  | `boolean`                                           | -       | The multiple mode              |
+| options.onDrop    | `(files: File[] \| null, event: DragEvent) => void` | -       | The on drop callback function  |
+| options.onEnter   | `(event: DragEvent) => void`                        | -       | The on enter callback function |
+| options.onLeave   | `(event: DragEvent) => void`                        | -       | The on leave callback function |
+| options.onOver    | `(event: DragEvent) => void`                        | -       | The on over callback function  |
 
 #### Returns
 
@@ -489,10 +488,10 @@ export interface UseDropZone {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| target | `Target` | - | The target element drop zone's |
-| callback | `(files: File[] \| null, event: DragEvent) => void` | - | The callback function to be invoked on drop |
+| Name     | Type                                                | Default | Note                                        |
+| -------- | --------------------------------------------------- | ------- | ------------------------------------------- |
+| target   | `Target`                                            | -       | The target element drop zone's              |
+| callback | `(files: File[] \| null, event: DragEvent) => void` | -       | The callback function to be invoked on drop |
 
 #### Returns
 
@@ -502,14 +501,14 @@ export interface UseDropZone {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| options.dataTypes | `DataTypes` | - | The data types |
-| options.multiple | `boolean` | - | The multiple mode |
-| options.onDrop | `(files: File[] \| null, event: DragEvent) => void` | - | The on drop callback function |
-| options.onEnter | `(event: DragEvent) => void` | - | The on enter callback function |
-| options.onLeave | `(event: DragEvent) => void` | - | The on leave callback function |
-| options.onOver | `(event: DragEvent) => void` | - | The on over callback function |
+| Name              | Type                                                | Default | Note                           |
+| ----------------- | --------------------------------------------------- | ------- | ------------------------------ |
+| options.dataTypes | `DataTypes`                                         | -       | The data types                 |
+| options.multiple  | `boolean`                                           | -       | The multiple mode              |
+| options.onDrop    | `(files: File[] \| null, event: DragEvent) => void` | -       | The on drop callback function  |
+| options.onEnter   | `(event: DragEvent) => void`                        | -       | The on enter callback function |
+| options.onLeave   | `(event: DragEvent) => void`                        | -       | The on leave callback function |
+| options.onOver    | `(event: DragEvent) => void`                        | -       | The on over callback function  |
 
 #### Returns
 
@@ -519,9 +518,9 @@ export interface UseDropZone {
 
 #### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| callback | `(files: File[] \| null, event: DragEvent) => void` | - | The callback function to be invoked on drop |
+| Name     | Type                                                | Default | Note                                        |
+| -------- | --------------------------------------------------- | ------- | ------------------------------------------- |
+| callback | `(files: File[] \| null, event: DragEvent) => void` | -       | The callback function to be invoked on drop |
 
 #### Returns
 

@@ -6,7 +6,7 @@ usage: low
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1767095034000
+lastModifiedTime: 1797092314000
 ---
 
 # useEventSource
@@ -232,11 +232,11 @@ interface UseEventSourceReturn<Data = any> {
   error?: Event;
   /** The instance of the EventSource */
   instance?: EventSource;
-  /* The connecting state of the query */
+  /* Whether the EventSource connection is being established */
   isConnecting: boolean;
-  /* The error state of the query */
+  /* Whether the EventSource connection has an error */
   isError: boolean;
-  /* The open state of the query */
+  /* Whether the EventSource connection is open */
   opened: boolean;
   /** Closes the EventSource connection gracefully */
   close: () => void;
@@ -267,18 +267,17 @@ export const useEventSource = <QueryData = any, Data = QueryData>(
 ): UseEventSourceReturn<Data> => {
   const [isConnecting, setIsConnecting] = useState(false);
   const [opened, setOpened] = useState(false);
-
-  const retryCountRef = useRef(options.retry ? getRetry(options.retry) : 0);
   const [error, setError] = useState<Event | undefined>(undefined);
   const [data, setData] = useState<Data | undefined>(options.placeholderData);
-
   const [eventSource, setEventSource] = useState<EventSource>();
+
+  const retryCountRef = useRef(options.retry ? getRetry(options.retry) : 0);
   const eventSourceRef = useRef<EventSource>(undefined);
   const retryTimeoutIdRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const immediately = options.immediately ?? true;
-
   const onEventRef = useRef((event: Event & { data?: Data }) => setData(event.data));
+
+  const immediately = options.immediately ?? true;
 
   const close = () => {
     clearTimeout(retryTimeoutIdRef.current);
@@ -408,11 +407,11 @@ interface UseEventSourceReturn<Data = any> {
   error?: Event;
   /** The instance of the EventSource */
   instance?: EventSource;
-  /* The connecting state of the query */
+  /* Whether the EventSource connection is being established */
   isConnecting: boolean;
-  /* The error state of the query */
+  /* Whether the EventSource connection has an error */
   isError: boolean;
-  /* The open state of the query */
+  /* Whether the EventSource connection is open */
   opened: boolean;
   /** Closes the EventSource connection gracefully */
   close: () => void;
