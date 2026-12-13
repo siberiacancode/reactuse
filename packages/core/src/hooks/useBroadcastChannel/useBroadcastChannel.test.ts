@@ -121,19 +121,20 @@ it('Should receive messages without callback', () => {
 });
 
 it('Should use latest callback', () => {
+  const initialCallback = vi.fn();
   const callback = vi.fn();
-  const nextCallback = vi.fn();
   const { rerender } = renderHook(
     (onMessage) => useBroadcastChannel<string>('test-channel', onMessage),
-    { initialProps: callback }
+    { initialProps: initialCallback }
   );
-  rerender(nextCallback);
+
+  rerender(callback);
 
   act(() => trigger.callback('message', new MessageEvent('message', { data: 'message' })));
 
-  expect(callback).not.toHaveBeenCalled();
-  expect(nextCallback).toHaveBeenCalledOnce();
-  expect(nextCallback).toHaveBeenCalledWith('message');
+  expect(initialCallback).not.toHaveBeenCalled();
+  expect(callback).toHaveBeenCalledOnce();
+  expect(callback).toHaveBeenCalledWith('message');
   expect(MockBroadcastChannel.instances).toHaveLength(1);
   expect(mockBroadcastChannelClose).not.toHaveBeenCalled();
 });

@@ -51,14 +51,52 @@ it('Should handle initialValue', () => {
 });
 
 it('Should handle open method', async () => {
-  mockEyeDropperOpen.mockResolvedValue({ sRGBHex: '#ffffff' });
+  const selection = { sRGBHex: '#ffffff' };
+  mockEyeDropperOpen.mockResolvedValueOnce(selection);
 
   const { result } = renderHook(useEyeDropper);
 
   expect(result.current.value).toBeUndefined();
 
-  await act(result.current.open);
+  await act(async () => {
+    const value = await result.current.open();
+    expect(value).toBe(selection);
+  });
 
   expect(result.current.value).toBe('#ffffff');
   expect(mockEyeDropperOpen).toHaveBeenCalledTimes(1);
+});
+
+it('Should pass the abort signal to eye dropper', async () => {
+  const { signal } = new AbortController();
+  mockEyeDropperOpen.mockResolvedValueOnce({ sRGBHex: '#ffffff' });
+
+  const { result } = renderHook(useEyeDropper);
+
+  await act(() => result.current.open({ signal }));
+
+  expect(mockEyeDropperOpen).toHaveBeenCalledExactlyOnceWith({ signal });
+});
+
+it('Should reject opening when eye dropper is not supported', async () => {
+  Object.assign(globalThis.window, {
+    EyeDropper: undefined
+  });
+
+  const { result } = renderHook(useEyeDropper);
+
+  await expect(result.current.open()).rejects.toThrow('EyeDropper is not supported');
+});
+
+it('Should preserve the color when opening fails', async () => {
+  const error = new Error('EyeDropper failed');
+  mockEyeDropperOpen.mockRejectedValueOnce(error);
+
+  const { result } = renderHook(() => useEyeDropper('#000000'));
+
+  await act(async () => {
+    await expect(result.current.open()).rejects.toBe(error);
+  });
+
+  expect(result.current.value).toBe('#000000');
 });

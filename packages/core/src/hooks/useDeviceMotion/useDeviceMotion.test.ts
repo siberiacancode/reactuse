@@ -178,18 +178,18 @@ it('Should handle callback', () => {
 });
 
 it('Should use latest callback', () => {
+  const initialCallback = vi.fn();
   const callback = vi.fn();
-  const nextCallback = vi.fn();
   const { rerender } = renderHook((onChange) => useDeviceMotion({ onChange }), {
-    initialProps: callback
+    initialProps: initialCallback
   });
 
-  rerender(nextCallback);
+  rerender(callback);
 
   act(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', DEVICE_MOTION_EVENT_INIT)));
 
-  expect(callback).not.toHaveBeenCalled();
-  expect(nextCallback).toHaveBeenCalledOnce();
+  expect(initialCallback).not.toHaveBeenCalled();
+  expect(callback).toHaveBeenCalledOnce();
 });
 
 it('Should cleanup on unmount', () => {

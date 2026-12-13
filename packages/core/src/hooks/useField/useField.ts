@@ -146,18 +146,17 @@ export const useField = <
   };
 
   const setValue = (value: Type) => {
-    if (
-      inputRef.current &&
-      'checked' in inputRef.current &&
-      (inputRef.current.type === 'radio' || inputRef.current.type === 'checkbox')
-    ) {
-      inputRef.current.checked = value as boolean;
-      if (watchingRef.current) return rerender();
+    const node = inputRef.current;
+    if (!node) return;
+
+    if ('checked' in node && (node.type === 'radio' || node.type === 'checkbox')) {
+      node.checked = value as boolean;
+      if (watchingRef.current) rerender();
       return;
     }
 
-    inputRef.current!.value = value as string;
-    if (watchingRef.current) return rerender();
+    node.value = String(value);
+    if (watchingRef.current) rerender();
   };
 
   const reset = () => {

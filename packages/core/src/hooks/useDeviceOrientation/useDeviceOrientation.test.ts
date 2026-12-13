@@ -84,14 +84,12 @@ it('Should call callback on device orientation change', () => {
   });
 });
 
-it('Should use latest callback after rerender', () => {
-  const firstCallback = vi.fn();
-  const nextCallback = vi.fn();
-  const { rerender } = renderHook(({ callback }) => useDeviceOrientation(callback), {
-    initialProps: { callback: firstCallback }
-  });
+it('Should use latest callback', () => {
+  const initialCallback = vi.fn();
+  const callback = vi.fn();
+  const { rerender } = renderHook(useDeviceOrientation, { initialProps: initialCallback });
 
-  rerender({ callback: nextCallback });
+  rerender(callback);
 
   act(() => {
     const event = new Event('deviceorientation');
@@ -99,8 +97,8 @@ it('Should use latest callback after rerender', () => {
     window.dispatchEvent(event);
   });
 
-  expect(firstCallback).not.toHaveBeenCalled();
-  expect(nextCallback).toHaveBeenCalledExactlyOnceWith({
+  expect(initialCallback).not.toHaveBeenCalled();
+  expect(callback).toHaveBeenCalledExactlyOnceWith({
     alpha: 1,
     beta: 2,
     gamma: 3,
