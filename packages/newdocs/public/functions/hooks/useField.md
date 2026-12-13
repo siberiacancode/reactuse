@@ -6,7 +6,7 @@ usage: medium
 type: hook
 isTest: true
 isDemo: true
-lastModifiedTime: 1783690580000
+lastModifiedTime: 1797172639000
 ---
 
 # useField
@@ -328,18 +328,17 @@ export const useField = <
   };
 
   const setValue = (value: Type) => {
-    if (
-      inputRef.current &&
-      'checked' in inputRef.current &&
-      (inputRef.current.type === 'radio' || inputRef.current.type === 'checkbox')
-    ) {
-      inputRef.current.checked = value as boolean;
-      if (watchingRef.current) return rerender();
+    const node = inputRef.current;
+    if (!node) return;
+
+    if ('checked' in node && (node.type === 'radio' || node.type === 'checkbox')) {
+      node.checked = value as boolean;
+      if (watchingRef.current) rerender();
       return;
     }
 
-    inputRef.current!.value = value as string;
-    if (watchingRef.current) return rerender();
+    node.value = String(value);
+    if (watchingRef.current) rerender();
   };
 
   const reset = () => {
@@ -465,7 +464,19 @@ Update the import paths to match your project setup.
 ## Usage
 
 ```tsx
-const { register, getValue, setValue, reset, dirty, error, setError, clearError, touched, focus, watch } = useField();
+const {
+  register,
+  getValue,
+  setValue,
+  reset,
+  dirty,
+  error,
+  setError,
+  clearError,
+  touched,
+  focus,
+  watch
+} = useField();
 ```
 
 ## Type Declarations
@@ -560,21 +571,21 @@ export interface UseFieldReturn<Value> {
 
 ### Parameters
 
-| Name | Type | Default | Note |
-| --- | --- | --- | --- |
-| initialValue | `Value` | "" | Initial value |
-| options.initialTouched | `boolean` | false | Initial touched state |
-| options.autoFocus | `boolean` | false | Auto focus |
-| options.validateOnChange | `boolean` | false | Validate on change |
-| options.validateOnBlur | `boolean` | false | Validate on blur |
-| options.validateOnMount | `boolean` | false | Validate on mount |
-| options.required | `string` | - | Required validation message |
-| options.min | `object` | - | Min value validation |
-| options.max | `object` | - | Max value validation |
-| options.minLength | `object` | - | Min length validation |
-| options.maxLength | `object` | - | Max length validation |
-| options.pattern | `object` | - | Pattern validation |
-| options.validate | `Function` | - | Custom validation |
+| Name                     | Type       | Default | Note                        |
+| ------------------------ | ---------- | ------- | --------------------------- |
+| initialValue             | `Value`    | ""      | Initial value               |
+| options.initialTouched   | `boolean`  | false   | Initial touched state       |
+| options.autoFocus        | `boolean`  | false   | Auto focus                  |
+| options.validateOnChange | `boolean`  | false   | Validate on change          |
+| options.validateOnBlur   | `boolean`  | false   | Validate on blur            |
+| options.validateOnMount  | `boolean`  | false   | Validate on mount           |
+| options.required         | `string`   | -       | Required validation message |
+| options.min              | `object`   | -       | Min value validation        |
+| options.max              | `object`   | -       | Max value validation        |
+| options.minLength        | `object`   | -       | Min length validation       |
+| options.maxLength        | `object`   | -       | Max length validation       |
+| options.pattern          | `object`   | -       | Pattern validation          |
+| options.validate         | `Function` | -       | Custom validation           |
 
 ### Returns
 
