@@ -2,7 +2,7 @@ import { useIsomorphicLayoutEffect } from '@siberiacancode/reactuse';
 
 const Demo = () => {
   useIsomorphicLayoutEffect(() => {
-    console.log(`log: useLayoutEffect`);
+    console.log('log: useLayoutEffect');
   }, []);
 
   return (
