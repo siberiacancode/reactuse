@@ -112,7 +112,7 @@ export const useNetwork = (callback?: (value: UseNetworkReturn) => void): UseNet
 
     const connection = getConnection();
 
-    if (connection) {
+    if (connection && typeof connection.addEventListener === 'function') {
       connection.addEventListener('change', handleChange, { passive: true });
     }
 
@@ -120,7 +120,7 @@ export const useNetwork = (callback?: (value: UseNetworkReturn) => void): UseNet
       window.removeEventListener('online', handleChange);
       window.removeEventListener('offline', handleChange);
 
-      if (connection) {
+      if (connection && typeof connection.removeEventListener === 'function') {
         connection.removeEventListener('change', handleChange);
       }
     };
