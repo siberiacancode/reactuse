@@ -23,6 +23,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   const hooks = await getElements('hook');
 
   return {
+    alternates: { canonical: '/' },
     title: `reactuse ${hooks.length}+ The largest React hooks library.`,
     description: CONFIG.DESCRIPTION,
     openGraph: {

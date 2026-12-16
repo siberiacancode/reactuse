@@ -38,6 +38,7 @@ export const generateMetadata = async (props: BlogPageProps) => {
   if (!page) notFound();
 
   return {
+    alternates: { canonical: page.url },
     title: page.data.title,
     description: page.data.description,
     openGraph: {

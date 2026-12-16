@@ -1,7 +1,6 @@
 import { blogSource } from '@docs/lib/source';
 import { RssIcon } from 'lucide-react';
 import Link from 'next/link';
-import process from 'node:process';
 
 import { Button } from '@/src/components/ui';
 import { getOgImageUrl } from '@/src/utils/helpers';
@@ -13,6 +12,7 @@ export const metadata = {
   title: 'Blog',
   description: 'News, guides and updates about reactuse.',
   alternates: {
+    canonical: '/blog',
     types: {
       'application/rss+xml': [
         {
@@ -26,7 +26,7 @@ export const metadata = {
     title: 'Blog',
     description: 'News, guides and updates about reactuse.',
     type: 'website',
-    url: `${process.env.NEXT_PUBLIC_APP_URL}blog`,
+    url: '/blog',
     images: [
       {
         url: getOgImageUrl('/blog')

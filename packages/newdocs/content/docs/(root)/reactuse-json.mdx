@@ -17,7 +17,7 @@ You can create a `reactuse.json` file in your project by running the following c
 npx useverse@latest init
 ```
 
-See the [CLI section](./cli.md) for more information.
+See the [CLI section](/docs/cli) for more information.
 
 ## ts
 

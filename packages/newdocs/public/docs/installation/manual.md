@@ -33,7 +33,7 @@ Run the `useverse` init command to setup your project:
 npx useverse@latest init
 ```
 
-This will create a configuration file [`reactuse.json`](../reactuse-json.md) in your project and configure where hooks are generated (e.g. `@/shared/hooks`).
+This will create a configuration file [`reactuse.json`](/docs/reactuse-json) in your project and configure where hooks are generated (e.g. `@/shared/hooks`).
 
 ## Add hooks
 

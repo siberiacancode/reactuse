@@ -11,7 +11,7 @@ ReactUse provides **simple, predictable utility hooks**. We do not add shared ca
 
 > "Premature optimization is the root of all evil" — Donald Knuth
 
-The same principle applies here as with [memoization](/memoization): optimization should be applied when there is a real need, not by default.
+The same principle applies here as with [memoization](/docs/memoization): optimization should be applied when there is a real need, not by default.
 
 - **Simple hooks are easier to reason about and debug** — one subscription per hook instance, no hidden shared state.
 - **Not every app needs one-listener-per-query** — pushing shared stores into the library would add complexity for everyone, including those who do not need it.
@@ -99,7 +99,7 @@ The library keeps the simple version by design; the optimized version is somethi
 
 ## createSharedHook
 
-ReactUse also provides [**createSharedHook**](/functions/hooks/createSharedHook.html): a helper that creates one shared instance of a hook globally. The first subscriber's arguments are used; when the number of subscribers drops to zero, the internal runner unmounts.
+ReactUse also provides [**createSharedHook**](https://github.com/siberiacancode/reactuse/blob/main/packages/core/src/helpers/createSharedHook/createSharedHook.tsx): a helper that creates one shared instance of a hook globally. The first subscriber's arguments are used; when the number of subscribers drops to zero, the internal runner unmounts.
 
 ```tsx
 import { createSharedHook, useMediaQuery } from '@siberiacancode/reactuse';

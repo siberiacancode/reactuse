@@ -45,6 +45,7 @@ export const generateMetadata = async (props: FunctionPageProps) => {
   if (!page) notFound();
 
   return {
+    alternates: { canonical: page.url },
     title: `${page.data.title} React hook Reactuse`,
     description: page.data.description,
     openGraph: {

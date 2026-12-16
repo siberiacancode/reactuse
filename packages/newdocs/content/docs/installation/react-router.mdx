@@ -17,7 +17,7 @@ Run the `useverse` init command to setup your project:
 npx useverse@latest init
 ```
 
-This will create a configuration file [`reactuse.json`](../reactuse-json.md) in your project. Ensure your `tsconfig.json` has path aliases (React Router often uses `~/*`). If you use `@/*`, add:
+This will create a configuration file [`reactuse.json`](/docs/reactuse-json) in your project. Ensure your `tsconfig.json` has path aliases (React Router often uses `~/*`). If you use `@/*`, add:
 
 ```json
 {

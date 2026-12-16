@@ -11,7 +11,7 @@ npm install @siberiacancode/reactuse
 
 ## Inject code to your framework
 
-How to install dependencies and structure your app with [cli](./cli.md) and [useverse](https://www.npmjs.com/package/useverse).
+How to install dependencies and structure your app with [cli](/docs/cli) and [useverse](https://www.npmjs.com/package/useverse).
 
 <div className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-6">
 

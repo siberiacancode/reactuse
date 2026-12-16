@@ -43,6 +43,7 @@ export const generateMetadata = async (props: DocsPageProps) => {
   if (!page) notFound();
 
   return {
+    alternates: { canonical: page.url },
     title: page.data.title,
     description: page.data.description,
     openGraph: {
@@ -77,7 +78,11 @@ export const DocsPage = async (props: DocsPageProps) => {
   if (!page) notFound();
 
   const doc = page.data;
-  const neighbours = findNeighbour(source.pageTree, page.url);
+  const { previous, next } = findNeighbour(source.pageTree, page.url);
+  const neighbours = {
+    previous: previous?.url === '/docs/llms.txt' ? undefined : previous,
+    next: next?.url === '/docs/llms.txt' ? undefined : next
+  };
   const raw = await doc.getText('raw');
 
   if (page.path.includes('llms.txt')) notFound();
