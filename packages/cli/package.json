@@ -1,7 +1,7 @@
 {
   "name": "useverse",
   "type": "module",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Add reactuse hooks to your apps",
   "license": "MIT",
   "homepage": "https://siberiacancode.github.io/reactuse/",
