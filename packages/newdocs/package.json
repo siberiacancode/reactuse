@@ -34,6 +34,7 @@
     "pretty": "pnpm type && pnpm lint && pnpm format",
     "predev": "pnpm run generate:functions && pnpm run generate:integrations && pnpm run generate:static && fumadocs-mdx",
     "prebuild": "pnpm run generate:functions && pnpm run generate:integrations && pnpm run generate:static && pnpm run generate:registry && fumadocs-mdx",
+    "postbuild": "pnpm format",
     "postinstall": "fumadocs-mdx",
     "generate:functions": "bun run scripts/generate-functions.ts",
     "generate:integrations": "bun run scripts/generate-integrations.ts",

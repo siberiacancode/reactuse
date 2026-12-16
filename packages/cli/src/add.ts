@@ -55,17 +55,16 @@ const updateImports = async (filePath: string, config: ConfigSchema) => {
 
   const rules: UpdateImportsRules[] = [
     {
-      regex: /import\s+\{([^}]+)\}\s+from\s+['"](@\/utils[^'"]*)['"]/g,
-      replacer: (_, imports) => `import {${imports}} from '${config.aliases.utils}'`
+      regex: /(import\s+(?:type\s+)?\{[^}]+\}\s+from\s+)['"]@\/utils[^'"]*['"]/g,
+      replacer: (_, prefix) => `${prefix}'${config.aliases.utils}'`
     },
     {
-      regex: /import\s+\{([^}]+)\}\s+from\s+['"](@\/hooks[^'"]*)['"]/g,
-      replacer: (_, imports) => `import {${imports}} from '${config.aliases.hooks}'`
+      regex: /(import\s+(?:type\s+)?\{[^}]+\}\s+from\s+)['"]@\/hooks[^'"]*['"]/g,
+      replacer: (_, prefix) => `${prefix}'${config.aliases.hooks}'`
     },
     {
-      regex: /import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+['"](\.[^'"]*)['"]/g,
-      replacer: (_, imports, internalPath) =>
-        `import {${imports}} from '${toCase(internalPath, config.case)}'`
+      regex: /(import\s+(?:type\s+)?\{[^}]+\}\s+from\s+)['"](\.[^'"]*)['"]/g,
+      replacer: (_, prefix, internalPath) => `${prefix}'${toCase(internalPath, config.case)}'`
     }
   ];
 
