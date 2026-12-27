@@ -1,4 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
+import { createElement } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
 import { renderHookServer } from '@/tests';
 
@@ -34,6 +37,38 @@ it('Should use initial value on server side', () => {
   const { result } = renderHookServer(() => useHash('initial'));
 
   expect(result.current.value).toBe('initial');
+});
+
+it('Should hydrate with the server value before showing the existing hash', async () => {
+  const values: string[] = [];
+  const onChange = vi.fn();
+  const onRecoverableError = vi.fn();
+  const Demo = () => {
+    const { value } = useHash({ onChange });
+    values.push(value);
+    return createElement('p', null, value || 'empty');
+  };
+
+  const container = document.createElement('div');
+  vi.stubGlobal('window', undefined);
+  try {
+    container.innerHTML = renderToString(createElement(Demo));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+
+  window.history.replaceState(null, '', '#User');
+  let root: ReturnType<typeof hydrateRoot>;
+  await act(async () => {
+    root = hydrateRoot(container, createElement(Demo), { onRecoverableError });
+  });
+  act(() => root.unmount());
+
+  expect(values.slice(0, 2)).toEqual(['', '']);
+  expect(values.at(-1)).toBe('User');
+  expect(window.location.hash).toBe('#User');
+  expect(onRecoverableError).not.toHaveBeenCalled();
+  expect(onChange).not.toHaveBeenCalled();
 });
 
 it('Should handle hash change', () => {

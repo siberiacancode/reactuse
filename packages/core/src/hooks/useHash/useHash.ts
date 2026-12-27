@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 export const getHash = () => decodeURIComponent(window.location.hash.replace('#', ''));
+
+const subscribe = () => () => {};
 
 /** The use hash options type */
 export interface UseHashOptions {
@@ -91,6 +93,13 @@ export const useHash = ((...params: any[]) => {
     return getHash() || initialValue;
   });
 
+  // Only mask the rendered value during hydration. Replace mode still needs the real hash.
+  const value = useSyncExternalStore(
+    subscribe,
+    () => hash,
+    () => initialValue
+  );
+
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
@@ -118,7 +127,7 @@ export const useHash = ((...params: any[]) => {
   }, [enabled, mode]);
 
   return {
-    value: hash,
+    value,
     set
   };
 }) as UseHash;
