@@ -39,8 +39,7 @@ export const useThrottleCallback = (callback, delay) => {
     const throttledCallback = function (...args) {
       lastArgsRef.current = args;
       if (timeoutRef.current) return;
-      internalCallbackRef.current.apply(this, args);
-      timeoutRef.current = setTimeout(timer, delayRef.current);
+      timer();
     };
     throttledCallback.cancel = cancel;
     cancel();

@@ -6,9 +6,7 @@ import { useThrottleCallback } from './useThrottleCallback';
 
 beforeEach(vi.useFakeTimers);
 
-afterEach(() => {
-  vi.useRealTimers();
-});
+afterEach(vi.useRealTimers);
 
 it('Should use throttle callback', () => {
   const { result } = renderHook(() => useThrottleCallback(vi.fn(), 100));
@@ -129,13 +127,13 @@ it('Should reset the throttle window when no trailing call is pending', () => {
   expect(callback).toHaveBeenCalledTimes(1);
 
   act(() => vi.advanceTimersByTime(100));
-  expect(callback).toHaveBeenCalledTimes(2);
+  expect(callback).toHaveBeenCalledTimes(1);
 
   act(() => vi.advanceTimersByTime(100));
-  expect(callback).toHaveBeenCalledTimes(2);
+  expect(callback).toHaveBeenCalledTimes(1);
 
   result.current('second');
-  expect(callback).toHaveBeenCalledTimes(3);
+  expect(callback).toHaveBeenCalledTimes(2);
   expect(callback).toHaveBeenLastCalledWith('second');
 });
 
@@ -169,21 +167,23 @@ it('Should cancel a pending trailing call in the next throttle window', () => {
   result.current('first');
   expect(callback).toHaveBeenCalledTimes(1);
 
+  result.current('second');
+  expect(callback).toHaveBeenCalledTimes(1);
+
   act(() => vi.advanceTimersByTime(100));
   expect(callback).toHaveBeenCalledTimes(2);
 
-  result.current('second');
-  expect(callback).toHaveBeenCalledTimes(2);
+  result.current('third');
 
   result.current.cancel();
 
   act(() => vi.advanceTimersByTime(100));
   expect(callback).toHaveBeenCalledTimes(2);
-  expect(callback).not.toHaveBeenCalledWith('second');
+  expect(callback).not.toHaveBeenCalledWith('third');
 
   act(() => vi.advanceTimersByTime(100));
   expect(callback).toHaveBeenCalledTimes(2);
-  expect(callback).toHaveBeenCalledWith('first');
+  expect(callback).toHaveBeenCalledWith('second');
 });
 
 it('Should do nothing when cancel is called without a pending call', () => {

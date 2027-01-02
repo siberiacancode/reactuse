@@ -40,6 +40,7 @@ export const useThrottleCallback = <Params extends unknown[], Return>(
 
       internalCallbackRef.current.apply(this, lastArgsRef.current);
       lastArgsRef.current = null;
+
       timeoutRef.current = setTimeout(timer, delayRef.current);
     };
 
@@ -49,12 +50,12 @@ export const useThrottleCallback = <Params extends unknown[], Return>(
       timeoutRef.current = null;
     };
 
-    const throttledCallback = function (this: any, ...args: Params) {
+    const throttledCallback = function (...args: Params) {
       lastArgsRef.current = args;
+
       if (timeoutRef.current) return;
 
-      internalCallbackRef.current.apply(this, args);
-      timeoutRef.current = setTimeout(timer, delayRef.current);
+      timer();
     };
 
     throttledCallback.cancel = cancel;
