@@ -161,6 +161,31 @@ it('Should cancel a pending trailing call', () => {
   expect(callback).toHaveBeenLastCalledWith('third');
 });
 
+it('Should cancel a pending trailing call in the next throttle window', () => {
+  const callback = vi.fn();
+
+  const { result } = renderHook(() => useThrottleCallback(callback, 100));
+
+  result.current('first');
+  expect(callback).toHaveBeenCalledTimes(1);
+
+  act(() => vi.advanceTimersByTime(100));
+  expect(callback).toHaveBeenCalledTimes(2);
+
+  result.current('second');
+  expect(callback).toHaveBeenCalledTimes(2);
+
+  result.current.cancel();
+
+  act(() => vi.advanceTimersByTime(100));
+  expect(callback).toHaveBeenCalledTimes(2);
+  expect(callback).not.toHaveBeenCalledWith('second');
+
+  act(() => vi.advanceTimersByTime(100));
+  expect(callback).toHaveBeenCalledTimes(2);
+  expect(callback).toHaveBeenCalledWith('first');
+});
+
 it('Should do nothing when cancel is called without a pending call', () => {
   const callback = vi.fn();
 

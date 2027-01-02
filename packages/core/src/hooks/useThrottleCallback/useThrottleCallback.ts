@@ -40,7 +40,7 @@ export const useThrottleCallback = <Params extends unknown[], Return>(
 
       internalCallbackRef.current.apply(this, lastArgsRef.current);
       lastArgsRef.current = null;
-      setTimeout(timer, delayRef.current);
+      timeoutRef.current = setTimeout(timer, delayRef.current);
     };
 
     const cancel = () => {
