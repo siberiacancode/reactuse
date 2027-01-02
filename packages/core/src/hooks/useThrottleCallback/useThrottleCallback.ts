@@ -25,7 +25,6 @@ export const useThrottleCallback = <Params extends unknown[], Return>(
 ): ThrottledCallback<Params> => {
   const internalCallbackRef = useRef(callback);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isCalledRef = useRef(false);
   const delayRef = useRef(delay);
   const lastArgsRef = useRef<Params | null>(null);
 
@@ -35,29 +34,28 @@ export const useThrottleCallback = <Params extends unknown[], Return>(
   const throttled = useMemo(() => {
     const timer = () => {
       if (!lastArgsRef.current) {
-        isCalledRef.current = false;
+        timeoutRef.current = null;
         return;
       }
 
       internalCallbackRef.current.apply(this, lastArgsRef.current);
       lastArgsRef.current = null;
-      setTimeout(timer, delayRef.current);
+
+      timeoutRef.current = setTimeout(timer, delayRef.current);
     };
 
     const cancel = () => {
       if (!timeoutRef.current) return;
       clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
-      isCalledRef.current = false;
     };
 
-    const throttledCallback = function (this: any, ...args: Params) {
+    const throttledCallback = function (...args: Params) {
       lastArgsRef.current = args;
-      if (isCalledRef.current) return;
 
-      internalCallbackRef.current.apply(this, args);
-      isCalledRef.current = true;
-      timeoutRef.current = setTimeout(timer, delayRef.current);
+      if (timeoutRef.current) return;
+
+      timer();
     };
 
     throttledCallback.cancel = cancel;
